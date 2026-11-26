@@ -99,7 +99,7 @@ export function especificacionesQueSePierden(b: BorradorProducto, atributos: rea
 }
 
 /** Borrador → producto. Solo conserva los atributos de la categoría y los convierte a su tipo. Llamar solo si `validarProducto` no dio errores. */
-export function aProducto(b: BorradorProducto, atributos: readonly Atributo[], base: { id: number; created_at: string }): Producto {
+export function aProducto(b: BorradorProducto, atributos: readonly Atributo[], base: { id: number; created_at: string; modelo_3d?: string | null }): Producto {
   const especificaciones: Record<string, ValorEspecificacion> = {};
   for (const a of atributosDe(atributos, b.categoria_id)) {
     const v = b.especificaciones[a.clave];
@@ -125,6 +125,7 @@ export function aProducto(b: BorradorProducto, atributos: readonly Atributo[], b
     destacado: b.destacado,
     activo: b.activo,
     created_at: base.created_at,
+    modelo_3d: base.modelo_3d ?? null, // no se edita en el formulario, pero no se debe perder (spec 021)
   };
 }
 

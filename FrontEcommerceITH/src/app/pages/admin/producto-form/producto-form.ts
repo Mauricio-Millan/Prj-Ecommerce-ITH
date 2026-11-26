@@ -360,7 +360,7 @@ export default class ProductoForm {
       return;
     }
     const id = this.original?.id ?? Math.max(0, ...this.datos.productos.map((p) => p.id)) + 1;
-    const producto = aProducto(this.b(), this.datos.atributos, { id, created_at: this.original?.created_at ?? new Date().toISOString() });
+    const producto = aProducto(this.b(), this.datos.atributos, { id, created_at: this.original?.created_at ?? new Date().toISOString(), modelo_3d: this.original?.modelo_3d });
     this.catalogo.guardarProducto(producto);
     if (this.aplicaEquipos()) this.catalogo.vincularEquipos(id, [...this.equiposElegidos()]);
     this.guardado = true;

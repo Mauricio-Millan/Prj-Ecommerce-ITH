@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "categorias": [
     {
       "id": 1,
@@ -238,6 +238,10 @@
     {
       "id": 14,
       "nombre": "Genérico"
+    },
+    {
+      "id": 15,
+      "nombre": "Samsung"
     }
   ],
   "atributos": [
@@ -775,6 +779,7 @@
       "tipo": "lista",
       "unidad": null,
       "valores_permitidos": [
+        "E-ATX",
         "ATX",
         "mATX",
         "ITX"
@@ -1530,6 +1535,102 @@
       "filtrable": false,
       "usa_compatibilidad": false,
       "orden": 2
+    },
+    {
+      "id": 99,
+      "categoria_id": 12,
+      "clave": "ancho_mm",
+      "clave_i18n": "attr.ancho_mm.label",
+      "tipo": "numero",
+      "unidad": "mm",
+      "valores_permitidos": null,
+      "filtrable": false,
+      "usa_compatibilidad": false,
+      "orden": 5
+    },
+    {
+      "id": 100,
+      "categoria_id": 12,
+      "clave": "alto_mm",
+      "clave_i18n": "attr.alto_mm.label",
+      "tipo": "numero",
+      "unidad": "mm",
+      "valores_permitidos": null,
+      "filtrable": false,
+      "usa_compatibilidad": false,
+      "orden": 6
+    },
+    {
+      "id": 101,
+      "categoria_id": 12,
+      "clave": "fondo_mm",
+      "clave_i18n": "attr.fondo_mm.label",
+      "tipo": "numero",
+      "unidad": "mm",
+      "valores_permitidos": null,
+      "filtrable": false,
+      "usa_compatibilidad": false,
+      "orden": 7
+    },
+    {
+      "id": 102,
+      "categoria_id": 17,
+      "clave": "ancho_mm",
+      "clave_i18n": "attr.ancho_mm.label",
+      "tipo": "numero",
+      "unidad": "mm",
+      "valores_permitidos": null,
+      "filtrable": false,
+      "usa_compatibilidad": false,
+      "orden": 7
+    },
+    {
+      "id": 103,
+      "categoria_id": 17,
+      "clave": "alto_mm",
+      "clave_i18n": "attr.alto_mm.label",
+      "tipo": "numero",
+      "unidad": "mm",
+      "valores_permitidos": null,
+      "filtrable": false,
+      "usa_compatibilidad": false,
+      "orden": 8
+    },
+    {
+      "id": 104,
+      "categoria_id": 17,
+      "clave": "fondo_mm",
+      "clave_i18n": "attr.fondo_mm.label",
+      "tipo": "numero",
+      "unidad": "mm",
+      "valores_permitidos": null,
+      "filtrable": false,
+      "usa_compatibilidad": false,
+      "orden": 9
+    },
+    {
+      "id": 105,
+      "categoria_id": 17,
+      "clave": "alto_sin_base_mm",
+      "clave_i18n": "attr.alto_sin_base_mm.label",
+      "tipo": "numero",
+      "unidad": "mm",
+      "valores_permitidos": null,
+      "filtrable": false,
+      "usa_compatibilidad": false,
+      "orden": 10
+    },
+    {
+      "id": 106,
+      "categoria_id": 17,
+      "clave": "fondo_sin_base_mm",
+      "clave_i18n": "attr.fondo_sin_base_mm.label",
+      "tipo": "numero",
+      "unidad": "mm",
+      "valores_permitidos": null,
+      "filtrable": false,
+      "usa_compatibilidad": false,
+      "orden": 11
     }
   ],
   "productos": [
@@ -2268,6 +2369,81 @@
       "activo": true,
       "created_at": "2026-08-28T10:00:00Z",
       "codigo_barras": "2000000000220"
+    },
+    {
+      "id": 23,
+      "numero_parte": null,
+      "condicion": "nuevo",
+      "destacado": false,
+      "activo": true,
+      "created_at": "2026-11-26T10:00:00Z",
+      "sku": "CASE-4000D",
+      "categoria_id": 12,
+      "marca_id": 12,
+      "nombre": "Case Corsair 4000D negro con panel de vidrio templado",
+      "modelo": "4000D",
+      "descripcion": "Case de torre media para placas Mini-ITX, MicroATX, ATX y E-ATX (hasta 305 × 277 mm). Admite tarjetas de video de hasta 360 mm, disipadores de CPU de hasta 170 mm y fuentes de hasta 220 mm. Radiadores delanteros de hasta 360 mm. Pesa 9 kg.",
+      "precio_usd": 150,
+      "stock": 5,
+      "garantia_meses": 24,
+      "especificaciones": {
+        "factores_soportados": [
+          "E-ATX",
+          "ATX",
+          "mATX",
+          "ITX"
+        ],
+        "largo_max_gpu_mm": 360,
+        "panel_lateral": "Vidrio templado",
+        "ancho_mm": 230,
+        "alto_mm": 466,
+        "fondo_mm": 453
+      },
+      "imagenes": [
+        {
+          "url": "images/productos/case-4000d-1.png",
+          "alt": "Case Corsair 4000D negro visto en ángulo, con panel lateral de vidrio",
+          "orden": 1
+        }
+      ],
+      "codigo_barras": "2000000000237",
+      "modelo_3d": "models/CASE-4000D.glb"
+    },
+    {
+      "id": 24,
+      "numero_parte": null,
+      "condicion": "nuevo",
+      "destacado": false,
+      "activo": true,
+      "created_at": "2026-11-26T10:00:00Z",
+      "sku": "MON-SAM-S5-34",
+      "categoria_id": 17,
+      "marca_id": 15,
+      "nombre": "Monitor Samsung ViewFinity S5 ultrawide de 34\" UWQHD 100 Hz HDR",
+      "modelo": "ViewFinity S5 34\"",
+      "descripcion": "Monitor ultrawide de 34 pulgadas con resolución UWQHD, 100 Hz y HDR. Con la base ocupa 815.3 mm de ancho y 221.3 mm de fondo.",
+      "precio_usd": 320,
+      "stock": 5,
+      "garantia_meses": 12,
+      "especificaciones": {
+        "tamano_pulgadas": 34,
+        "resolucion": "3440 × 1440 (UWQHD)",
+        "frecuencia_hz": 100,
+        "ancho_mm": 815.3,
+        "alto_mm": 457.7,
+        "fondo_mm": 221.3,
+        "alto_sin_base_mm": 359.8,
+        "fondo_sin_base_mm": 36.4
+      },
+      "imagenes": [
+        {
+          "url": "images/productos/mon-s5-34-1.jpg",
+          "alt": "Monitor Samsung ViewFinity S5 ultrawide de frente, con su base",
+          "orden": 1
+        }
+      ],
+      "codigo_barras": "2000000000244",
+      "modelo_3d": "models/MON-SAM-S5-34.glb"
     }
   ]
 }

@@ -67,13 +67,13 @@ describe('filtros (datos reales)', () => {
 
   it('precio en USD, solo disponibles y sí/no', () => {
     const pc = deRaiz('componentes-pc');
-    expect(aplicar(pc, { precio: { min: 100, max: 200 }, atributos: {} }, ctx).map((p) => p.sku).sort()).toEqual(['CPU-R5-5600', 'CPU-R5-7600', 'MB-B550M', 'MB-B650M']);
+    expect(aplicar(pc, { precio: { min: 100, max: 200 }, atributos: {} }, ctx).map((p) => p.sku).sort()).toEqual(['CASE-4000D', 'CPU-R5-5600', 'CPU-R5-7600', 'MB-B550M', 'MB-B650M']);
     expect(aplicar(pc, { disponible: true, atributos: {} }, ctx).some((p) => p.sku === 'GPU-RX7600')).toBeFalse();
     expect(aplicar(pc, { atributos: { graficos_integrados: true } }, ctx).map((p) => p.sku)).toEqual(['CPU-R5-7600']);
   });
 
   it('el filtro "disponibilidad" aparece en PC porque hay un agotado; sin agotados no se muestra', () => {
-    expect(faceta(facetas(deRaiz('componentes-pc'), ctx, FILTROS_VACIOS), 'disp')!.cantidad).toBe(12);
+    expect(faceta(facetas(deRaiz('componentes-pc'), ctx, FILTROS_VACIOS), 'disp')!.cantidad).toBe(13);
     expect(faceta(facetas(deSub('memoria-ram-pc'), ctx, FILTROS_VACIOS), 'disp')).toBeUndefined();
   });
 

@@ -16,7 +16,8 @@ export type TipoEvento =
   | 'a11y_pref_set' // 018
   | 'scan_start' | 'scan_result' // 014
   | 'inventory_scan' | 'inventory_confirm' // 015
-  | 'voice_command'; // 020
+  | 'voice_command' // 020
+  | 'ar_open' | 'ar_session' | 'ar_fit'; // 021
 
 /** Claves cortas para ahorrar espacio en localStorage (plan § 3.5). El CSV usa cabeceras legibles. */
 export interface Evento {

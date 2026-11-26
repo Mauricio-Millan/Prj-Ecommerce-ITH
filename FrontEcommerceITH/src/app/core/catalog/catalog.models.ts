@@ -20,6 +20,8 @@ export interface Producto {
   numero_parte: string | null;
   /** EAN-13 impreso en la caja (spec 014). Los de la semilla son de ejemplo. */
   codigo_barras?: string | null;
+  /** Ruta del modelo 3D a escala (spec 021), por ejemplo `models/<sku>.glb`. */
+  modelo_3d?: string | null;
   /** 2 decimales. En la Fase 2 llega como string y se convierte en `catalog.api.ts`. */
   precio_usd: number;
   stock: number;

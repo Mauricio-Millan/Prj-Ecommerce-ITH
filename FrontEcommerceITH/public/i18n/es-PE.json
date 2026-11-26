@@ -476,6 +476,45 @@
       "blocked": "Pagar y confirmar un pedido no se hacen por voz."
     }
   },
+  "ar": {
+    "open": "¿Cabe en mi escritorio?",
+    "title": "¿Cabe en mi escritorio?",
+    "loading": "Cargando el modelo…",
+    "loadError": "No pudimos cargar el modelo 3D. Las medidas y el cálculo siguen disponibles.",
+    "retry": "Reintentar",
+    "modelAlt": "Modelo simple de {{nombre}}: {{ancho}} cm de ancho, {{alto}} cm de alto y {{fondo}} cm de fondo",
+    "note": "Modelo simplificado a escala: muestra el tamaño, no el aspecto del producto.",
+    "dims": "Medidas",
+    "dimsValue": "Ancho {{ancho}} cm · Alto {{alto}} cm · Fondo {{fondo}} cm",
+    "dimsNoStand": "Sin base: alto {{alto}} cm · fondo {{fondo}} cm",
+    "viewInSpace": "Ver en mi escritorio",
+    "instruction": "Apunta a la mesa y mueve el celular despacio. No guardamos imágenes.",
+    "noAr": "Este dispositivo no permite verlo con la cámara. Puedes girar el modelo y escribir las medidas de tu escritorio.",
+    "arFailed": "No pudimos abrir la realidad aumentada. Revisa el permiso de la cámara e inténtalo con buena luz y sobre una mesa despejada.",
+    "rotateLeft": "Girar a la izquierda",
+    "rotateRight": "Girar a la derecha",
+    "resetView": "Vista inicial",
+    "desk": "Tu escritorio",
+    "deskWidth": "Ancho (cm)",
+    "deskDepth": "Fondo (cm)",
+    "deskHeight": "Alto libre (cm, opcional)",
+    "example": "Ej.: {{n}}",
+    "invalid": "Escribe un número mayor que 0. Ej.: 120.",
+    "include": "Incluir también: {{nombre}}",
+    "fill": "Escribe el ancho y el fondo de tu escritorio para saber si cabe.",
+    "fits": "Cabe",
+    "fitsNot": "No cabe",
+    "over": "sobran {{cm}} cm de {{lado}}",
+    "missing": "faltan {{cm}} cm de {{lado}}",
+    "side": {
+      "ancho": "ancho",
+      "fondo": "fondo",
+      "alto": "alto"
+    },
+    "sideBySide": "Con los dos productos uno al lado del otro.",
+    "drawing": "Tu escritorio visto desde arriba: {{ancho}} × {{fondo}} cm. Los productos ocupan {{usoAncho}} × {{usoFondo}} cm.",
+    "drawingTitle": "Vista desde arriba (a escala)"
+  },
   "scan": {
     "button": "Escanear código",
     "title": "Escanear código",
@@ -743,6 +782,21 @@
     }
   },
   "attr": {
+    "ancho_mm": {
+      "label": "Ancho"
+    },
+    "alto_mm": {
+      "label": "Alto"
+    },
+    "fondo_mm": {
+      "label": "Fondo"
+    },
+    "alto_sin_base_mm": {
+      "label": "Alto sin base"
+    },
+    "fondo_sin_base_mm": {
+      "label": "Fondo sin base"
+    },
     "socket": {
       "label": "Socket",
       "help": "El tipo de conexión entre el procesador y la placa madre. Los dos deben tener el mismo."

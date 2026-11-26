@@ -16,6 +16,7 @@ import EquiposAdmin from './pages/admin/equipos/equipos';
 import ProductoForm from './pages/admin/producto-form/producto-form';
 import ProductosAdmin from './pages/admin/productos/productos';
 import TipoCambioAdmin from './pages/admin/tipo-cambio/tipo-cambio';
+import { ArViewerDialog } from './shared/ui/ar-viewer-dialog/ar-viewer-dialog';
 import { ScannerDialog } from './shared/ui/scanner-dialog/scanner-dialog';
 import { Stepper } from './shared/ui/stepper/stepper';
 
@@ -32,7 +33,7 @@ describe('Accesibilidad automática (axe-core)', () => {
         provideTransloco({ config: { availableLangs: ['es-PE'], defaultLang: 'es-PE' } }),
         { provide: GTM_ID_TOKEN, useValue: '' },
         { provide: DialogRef, useValue: { close: () => undefined, closed: { subscribe: () => undefined } } },
-        { provide: DIALOG_DATA, useValue: { origen: 'buscador' } },
+        { provide: DIALOG_DATA, useValue: { origen: 'buscador', producto: { sku: 'X', nombre: 'Case de prueba', modelo_3d: 'models/CASE-4000D.glb', especificaciones: { ancho_mm: 230, alto_mm: 466, fondo_mm: 453 } }, otro: null } },
       ],
     });
     const fixture = TestBed.createComponent(componente);
@@ -60,6 +61,10 @@ describe('Accesibilidad automática (axe-core)', () => {
       expect(await violacionesGraves(await montar(c))).withContext(c.name).toEqual([]);
       TestBed.resetTestingModule();
     }
+  });
+
+  it('el diálogo "¿Cabe en mi escritorio?" (spec 021)', async () => {
+    expect(await violacionesGraves(await montar(ArViewerDialog))).toEqual([]);
   });
 
   it('el mensaje de error de un campo y el stepper', async () => {

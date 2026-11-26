@@ -35,13 +35,13 @@ describe('datos de ejemplo del catálogo', () => {
     }
   });
 
-  it('composición del plan § 1.3: 22 productos, 13 de PC, 2 de laptop y Pantallas vacía', () => {
+  it('composición: 24 productos, 14 de PC, 2 de laptop y 1 pantalla (spec 021 agrega un case y un monitor)', () => {
     const raiz = (slug: string) => c.categorias.find((x) => x.slug === slug)!.id;
     const deRaiz = (slug: string) => c.productos.filter((p) => c.categorias.find((x) => x.id === p.categoria_id)?.padre_id === raiz(slug));
-    expect(c.productos.length).toBe(22);
-    expect(deRaiz('componentes-pc').length).toBe(13);
+    expect(c.productos.length).toBe(24);
+    expect(deRaiz('componentes-pc').length).toBe(14);
     expect(deRaiz('componentes-laptop').length).toBe(2);
-    expect(deRaiz('pantallas').length).toBe(0);
+    expect(deRaiz('pantallas').length).toBe(1);
     expect(c.productos.filter((p) => p.destacado).map((p) => p.sku).sort()).toEqual(
       ['BAT-L19M3PF4', 'CPU-R5-5600', 'GPU-RTX4060', 'MB-B650M', 'MOU-M170', 'SSD-NV2-1TB'],
     );
@@ -67,7 +67,7 @@ describe('datos de ejemplo del catálogo', () => {
     }
   });
 
-  it('los 13 productos de PC tienen los atributos que usan las reglas y los pasos (T002)', () => {
+  it('los productos de PC tienen los atributos que usan las reglas y los pasos (T002)', () => {
     const idsPc = c.categorias.filter((x) => x.padre_id === c.categorias.find((r) => r.slug === 'componentes-pc')!.id).map((x) => x.id);
     for (const r of compat.reglas_compatibilidad) {
       for (const [slugCat, clave] of [...r.origen.map((o) => [o, r.atributo_origen]), [r.destino, r.atributo_destino]] as [string, string][]) {

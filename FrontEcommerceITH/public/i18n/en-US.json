@@ -476,6 +476,45 @@
       "blocked": "Paying and confirming an order are not done by voice."
     }
   },
+  "ar": {
+    "open": "Will it fit on my desk?",
+    "title": "Will it fit on my desk?",
+    "loading": "Loading the model…",
+    "loadError": "We could not load the 3D model. The measurements and the check are still available.",
+    "retry": "Try again",
+    "modelAlt": "Simple model of {{nombre}}: {{ancho}} cm wide, {{alto}} cm tall and {{fondo}} cm deep",
+    "note": "Simplified scale model: it shows the size, not how the product looks.",
+    "dims": "Measurements",
+    "dimsValue": "Width {{ancho}} cm · Height {{alto}} cm · Depth {{fondo}} cm",
+    "dimsNoStand": "Without stand: height {{alto}} cm · depth {{fondo}} cm",
+    "viewInSpace": "View on my desk",
+    "instruction": "Point at the table and move your phone slowly. We do not save images.",
+    "noAr": "This device cannot show it with the camera. You can rotate the model and type your desk measurements.",
+    "arFailed": "We could not open augmented reality. Check the camera permission and try again with good light on a clear table.",
+    "rotateLeft": "Rotate left",
+    "rotateRight": "Rotate right",
+    "resetView": "Reset view",
+    "desk": "Your desk",
+    "deskWidth": "Width (cm)",
+    "deskDepth": "Depth (cm)",
+    "deskHeight": "Free height (cm, optional)",
+    "example": "E.g.: {{n}}",
+    "invalid": "Enter a number greater than 0. E.g.: 120.",
+    "include": "Also include: {{nombre}}",
+    "fill": "Enter your desk width and depth to know whether it fits.",
+    "fits": "It fits",
+    "fitsNot": "It does not fit",
+    "over": "{{cm}} cm of {{lado}} to spare",
+    "missing": "{{cm}} cm of {{lado}} short",
+    "side": {
+      "ancho": "width",
+      "fondo": "depth",
+      "alto": "height"
+    },
+    "sideBySide": "With both products side by side.",
+    "drawing": "Your desk from above: {{ancho}} × {{fondo}} cm. The products take {{usoAncho}} × {{usoFondo}} cm.",
+    "drawingTitle": "Top view (to scale)"
+  },
   "scan": {
     "button": "Scan code",
     "title": "Scan a code",
@@ -686,6 +725,21 @@
     }
   },
   "attr": {
+    "ancho_mm": {
+      "label": "Width"
+    },
+    "alto_mm": {
+      "label": "Height"
+    },
+    "fondo_mm": {
+      "label": "Depth"
+    },
+    "alto_sin_base_mm": {
+      "label": "Height without stand"
+    },
+    "fondo_sin_base_mm": {
+      "label": "Depth without stand"
+    },
     "socket": {
       "label": "Socket",
       "help": "The connection type between the processor and the motherboard. Both must have the same one."

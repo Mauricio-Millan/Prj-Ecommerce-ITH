@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -5,6 +6,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { forkJoin, map, of, switchMap } from 'rxjs';
+import { medidasDe } from '../../core/ar/ar.logic';
 import { AddToCart } from '../../core/cart/add-to-cart';
 import { CatalogApi } from '../../core/catalog/catalog.api';
 import { MiEquipoService } from '../../core/compat/mi-equipo.service';
@@ -100,6 +102,16 @@ interface VistaProducto {
               <p class="text-sm">{{ (v.producto.garantia_meses > 0 ? 'catalog.warranty' : 'catalog.noWarranty') | transloco: { n: v.producto.garantia_meses } }}</p>
               <p class="flex items-center gap-2 text-sm text-muted"><app-icon name="envio" [size]="16" /> {{ 'shipping.included' | transloco }}</p>
 
+              @if (tieneModelo()) {
+                <button
+                  type="button"
+                  data-zone="ar"
+                  data-track="ar.abrir"
+                  class="inline-flex min-h-11 items-center justify-center gap-2 justify-self-start rounded-control border border-primary px-4 text-sm font-semibold text-primary hover:bg-surface-muted"
+                  (click)="verEnEscritorio(v.producto)"
+                ><app-icon name="cubo" [size]="20" /> {{ 'ar.open' | transloco }}</button>
+              }
+
               <div data-zone="cta-principal" class="flex flex-wrap items-start gap-3">
                 @if (v.producto.stock > 0) {
                   <app-quantity-input [max]="v.producto.stock" [(valor)]="cantidad" />
@@ -156,6 +168,7 @@ export default class ProductoPage implements OnDestroy {
   private readonly catalog = inject(CatalogApi);
   private readonly addToCart = inject(AddToCart);
   protected readonly miEquipo = inject(MiEquipoService);
+  private readonly dialog = inject(Dialog);
   private readonly title = inject(Title);
   private readonly document = inject(DOCUMENT);
 
@@ -191,6 +204,12 @@ export default class ProductoPage implements OnDestroy {
     const v = this.vista();
     return v ? especificacionesOrdenadas(v.producto, v.atributos) : [];
   });
+  /** "¿Cabe en mi escritorio?" solo en productos con modelo 3D y medidas completas (spec 021, CA-1.1). */
+  protected readonly tieneModelo = computed(() => {
+    const p = this.vista()?.producto;
+    return !!p?.modelo_3d && medidasDe(p) !== null;
+  });
+
   protected readonly modelos = computed(() => (this.vista()?.equipos ?? []).map((e) => `${e.marca} ${e.modelo}`));
 
   /** Inicio › categoría › subcategoría › producto (CA-7.1). */
@@ -225,6 +244,14 @@ export default class ProductoPage implements OnDestroy {
 
   protected agregar(producto: Producto): void {
     this.addToCart.agregar(producto, this.cantidad(), 'ficha');
+  }
+
+  /** El visor y su librería 3D se descargan solo al pedirlos. */
+  protected async verEnEscritorio(producto: Producto): Promise<void> {
+    const { ArViewerDialog } = await import('../../shared/ui/ar-viewer-dialog/ar-viewer-dialog');
+    let otro: Producto | null = null;
+    this.catalog.todos().subscribe((l) => (otro = l.find((p) => p.sku !== producto.sku && p.activo && !!p.modelo_3d && medidasDe(p) !== null) ?? null)).unsubscribe();
+    this.dialog.open(ArViewerDialog, { data: { producto, otro }, ariaLabelledBy: 'ar-titulo' });
   }
 
   protected agregarRelacionado(producto: Producto): void {
