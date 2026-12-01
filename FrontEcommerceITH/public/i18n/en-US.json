@@ -1330,6 +1330,7 @@
     "usdReference": "Reference: {{monto}}"
   },
   "payment": {
+    "methodHint": "With the keyboard, switch method with the ↑ ↓ arrow keys. The Tab key moves on to the form.",
     "method": "Payment method",
     "card": "Credit or debit card",
     "yape": {

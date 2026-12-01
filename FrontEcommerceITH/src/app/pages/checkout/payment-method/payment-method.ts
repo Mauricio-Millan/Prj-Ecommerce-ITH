@@ -14,7 +14,7 @@ const OPCIONES: { metodo: MetodoPago; icono: IconName; clave: string }[] = [
   imports: [TranslocoPipe, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <fieldset class="grid gap-2 border-0 p-0 sm:grid-cols-2">
+    <fieldset class="group grid gap-2 border-0 p-0 sm:grid-cols-2" aria-describedby="metodo-pago-ayuda">
       <legend class="mb-2 text-sm font-semibold">{{ 'payment.method' | transloco }}</legend>
       @for (o of opciones; track o.metodo) {
         <label class="flex min-h-16 cursor-pointer items-center gap-3 rounded-card border-2 bg-surface p-3 font-medium" [class.border-primary]="metodo() === o.metodo" [class.border-border]="metodo() !== o.metodo" [class.opacity-60]="deshabilitado()">
@@ -23,6 +23,8 @@ const OPCIONES: { metodo: MetodoPago; icono: IconName; clave: string }[] = [
           {{ o.clave | transloco }}
         </label>
       }
+      <!-- Con el teclado y con NVDA, Tab salta al formulario: se avisa que el cambio de medio es con las flechas (WCAG 3.3.2). -->
+      <p id="metodo-pago-ayuda" class="hidden text-xs text-muted group-focus-within:block sm:col-span-2">{{ 'payment.methodHint' | transloco }}</p>
     </fieldset>
   `,
 })

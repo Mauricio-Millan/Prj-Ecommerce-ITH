@@ -1387,6 +1387,7 @@
     "usdReference": "Referencia: {{monto}}"
   },
   "payment": {
+    "methodHint": "Con el teclado, cambia de medio con las flechas ↑ ↓. La tecla Tab pasa al formulario.",
     "method": "Medio de pago",
     "card": "Tarjeta de crédito o débito",
     "yape": {
