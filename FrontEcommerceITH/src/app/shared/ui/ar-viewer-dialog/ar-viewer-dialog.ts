@@ -22,7 +22,7 @@ interface Visor extends HTMLElement {
 }
 
 const KEY_ESCRITORIO = 'escritorio';
-const ORBITA_INICIAL = '30deg 75deg auto';
+const ORBITA_INICIAL = '-30deg 75deg auto';
 const PASO_GIRO = Math.PI / 8;
 
 /**
@@ -65,7 +65,7 @@ const PASO_GIRO = Math.PI / 8;
               [attr.alt]="'ar.modelAlt' | transloco: dimensiones"
               camera-controls
               touch-action="pan-y"
-              camera-orbit="30deg 75deg auto"
+              camera-orbit="-30deg 75deg auto"
               shadow-intensity="1"
               ar
               ar-modes="webxr scene-viewer quick-look"
