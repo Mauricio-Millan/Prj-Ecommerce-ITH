@@ -10,8 +10,8 @@ import { HeatmapViewer } from '../heatmap-viewer/heatmap-viewer';
 import { SusForm } from '../sus-form/sus-form';
 
 const UI_KEY = 'research_ui';
-/** Claves que "Restaurar datos de ejemplo" conserva (CA-1.8). */
-const CONSERVAR = (k: string) => k.startsWith('research_') || k === 'lang' || k === 'currency';
+/** Claves que "Restaurar datos de ejemplo" conserva (CA-1.8). La clave del asistente se queda; el consentimiento se vuelve a pedir (spec 022). */
+const CONSERVAR = (k: string) => k.startsWith('research_') || k === 'lang' || k === 'currency' || k === 'ia_clave';
 
 /** Cuentas de prueba (spec 006 plan § 1.1): cliente1 sin DNI (cuenta de la T2), cliente2 con DNI, admin. */
 const CUENTAS_PRUEBA = ['cliente1@gmail.com', 'cliente2@gmail.com', 'admin@bytezone.pe'];

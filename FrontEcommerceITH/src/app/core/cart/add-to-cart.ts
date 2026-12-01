@@ -6,7 +6,7 @@ import { InteractionLogger } from '../telemetry/interaction-logger';
 import { ToastService } from '../../shared/ui/toast/toast';
 import { CartApi } from './cart.api';
 
-export type OrigenAgregar = 'tarjeta' | 'ficha';
+export type OrigenAgregar = 'tarjeta' | 'ficha' | 'asistente';
 
 /** El aviso de incompatibilidad dura más que uno normal para dar tiempo a leerlo y usar sus acciones (spec 003, CA-4.1). */
 const DURACION_ADVERTENCIA_MS = 10_000;

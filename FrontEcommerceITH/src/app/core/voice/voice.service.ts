@@ -2,6 +2,11 @@ import { Dialog } from '@angular/cdk/dialog';
 import { Location } from '@angular/common';
 import { Injector, Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { TranslocoService } from '@jsverse/transloco';
+import { AsistenteConfig } from '../asistente/asistente.config';
+import { esDetener, ocultarDigitos, vaAlAsistente } from '../asistente/asistente.logic';
+import { AsistenteService } from '../asistente/asistente.service';
+import { AvisoPago, PagoVozService } from '../asistente/pago-voz.service';
 import { MiEquipoService } from '../compat/mi-equipo.service';
 import { LanguageService } from '../i18n/language.service';
 import { PreferenciasA11yService } from '../a11y/preferencias.service';
@@ -64,6 +69,8 @@ export class VoiceService {
   readonly mensaje = signal<MensajeVoz | null>(null);
   readonly avisoPendiente = signal(false);
   readonly ayudaVisible = signal(false);
+  /** El panel del asistente con IA (spec 022). */
+  readonly asistenteVisible = signal(false);
 
   private reconocedor: Reconocedor | null = null;
   private inicio = 0;
@@ -95,6 +102,12 @@ export class VoiceService {
     this.dicho.set('');
     this.ayudaVisible.set(false);
     this.avisoPendiente.set(false);
+    this.asistenteVisible.set(false);
+    // Cerrar el panel anula lo pendiente del asistente y del pago (spec 022, CA-2.7).
+    const config = this.injector.get(AsistenteConfig);
+    if (config.activo()) this.injector.get(AsistenteService).reiniciar();
+    config.callar();
+    this.injector.get(PagoVozService).reiniciar();
   }
 
   private escuchar(): void {
@@ -104,6 +117,7 @@ export class VoiceService {
     this.dicho.set('');
     this.huboResultado = false;
     this.inicio = performance.now();
+    globalThis.speechSynthesis?.cancel(); // el micrófono no debe oír la lectura en voz alta
     const r = new Fabrica();
     r.lang = LENGUA[this.injector.get(LanguageService).lang()] ?? 'es-PE';
     r.continuous = false;
@@ -112,10 +126,11 @@ export class VoiceService {
     r.onresult = (e) => {
       const ultimo = e.results[e.results.length - 1];
       const texto = ultimo[0].transcript;
-      this.dicho.set(texto);
+      const pagando = this.injector.get(PagoVozService).fase() !== 'inactivo';
+      this.dicho.set(pagando ? ocultarDigitos(texto) : texto);
       if (ultimo.isFinal) {
         this.huboResultado = true;
-        this.ejecutar(interpretarComando(texto));
+        this.atender(texto);
       }
     };
     r.onerror = (e) => {
@@ -140,6 +155,41 @@ export class VoiceService {
 
   private detener(): void {
     this.reconocedor?.stop();
+  }
+
+  /** Orden de prioridad: "detente", pago por voz (local), comandos de la tienda y, si no es ninguno, el asistente con IA. */
+  private atender(texto: string): void {
+    const config = this.injector.get(AsistenteConfig);
+    const asistente = config.activo() ? this.injector.get(AsistenteService) : null;
+    if (asistente?.ocupado() && esDetener(texto)) {
+      asistente.detener();
+      return this.hecho('asistente', 'asistente.detenido');
+    }
+    const avisar = (a: AvisoPago) => {
+      this.mensaje.set(a);
+      const t = this.injector.get(TranslocoService);
+      config.decir(t.translate(a.clave, a.params), t.getActiveLang());
+    };
+    if (this.injector.get(PagoVozService).manejar(texto, avisar)) {
+      this.dicho.set(ocultarDigitos(texto));
+      this.asistenteVisible.set(false); // durante el pago se ve el formulario, no la conversación
+      return this.registrar('ok', 'pago');
+    }
+    const c = interpretarComando(texto);
+    const sinBoton = c.tipo === 'accion' && c.accion === 'agregar' && !this.botonAgregar();
+    if (asistente && (vaAlAsistente(c) || sinBoton)) {
+      this.mensaje.set(null);
+      this.dicho.set('');
+      this.asistenteVisible.set(true);
+      void asistente.enviar(texto);
+      return this.registrar('ia', c.tipo);
+    }
+    this.ejecutar(c);
+  }
+
+  private botonAgregar(): HTMLButtonElement | null {
+    const boton = document.querySelector<HTMLButtonElement>('[data-track="cta-principal.agregar-carrito"]');
+    return boton && !boton.disabled ? boton : null;
   }
 
   private ejecutar(c: ComandoVoz): void {
@@ -191,8 +241,8 @@ export class VoiceService {
         this.ayudaVisible.set(true);
         break;
       case 'agregar': {
-        const boton = document.querySelector<HTMLButtonElement>('[data-track="cta-principal.agregar-carrito"]');
-        if (!boton || boton.disabled) {
+        const boton = this.botonAgregar();
+        if (!boton) {
           this.mensaje.set({ clave: 'voice.noAddHere', tipo: 'aviso' });
           return this.registrar('no_aplica', 'accion');
         }

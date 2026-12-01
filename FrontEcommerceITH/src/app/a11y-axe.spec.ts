@@ -16,6 +16,8 @@ import EquiposAdmin from './pages/admin/equipos/equipos';
 import ProductoForm from './pages/admin/producto-form/producto-form';
 import ProductosAdmin from './pages/admin/productos/productos';
 import TipoCambioAdmin from './pages/admin/tipo-cambio/tipo-cambio';
+import { AsistenteConfig } from './core/asistente/asistente.config';
+import { AsistentePanel } from './shared/ui/asistente-panel/asistente-panel';
 import { ArViewerDialog } from './shared/ui/ar-viewer-dialog/ar-viewer-dialog';
 import { ScannerDialog } from './shared/ui/scanner-dialog/scanner-dialog';
 import { Stepper } from './shared/ui/stepper/stepper';
@@ -65,6 +67,19 @@ describe('Accesibilidad automática (axe-core)', () => {
 
   it('el diálogo "¿Cabe en mi escritorio?" (spec 021)', async () => {
     expect(await violacionesGraves(await montar(ArViewerDialog))).toEqual([]);
+  });
+
+  it('el panel del asistente con IA, sin clave y activo (spec 022)', async () => {
+    expect(await violacionesGraves(await montar(AsistentePanel))).toEqual([]);
+    TestBed.resetTestingModule();
+    const panel = await montar(AsistentePanel);
+    const config = TestBed.inject(AsistenteConfig);
+    config.clave.set('clave-de-prueba');
+    config.aceptado.set(true);
+    config.pagoPorVoz.set(true);
+    await new Promise((r) => setTimeout(r));
+    expect(panel.querySelector('[role="log"]')).not.toBeNull();
+    expect(await violacionesGraves(panel)).toEqual([]);
   });
 
   it('el mensaje de error de un campo y el stepper', async () => {

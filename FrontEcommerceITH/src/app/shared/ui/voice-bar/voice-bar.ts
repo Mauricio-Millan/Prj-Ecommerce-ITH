@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { VoiceService } from '../../../core/voice/voice.service';
+import { AsistentePanel } from '../asistente-panel/asistente-panel';
 import { Icon } from '../icon/icon';
 
 const EJEMPLOS = ['search', 'go', 'cart', 'prefs', 'actions', 'help'] as const;
@@ -11,11 +12,11 @@ const EJEMPLOS = ['search', 'go', 'cart', 'prefs', 'actions', 'help'] as const;
  */
 @Component({
   selector: 'app-voice-bar',
-  imports: [TranslocoPipe, Icon],
+  imports: [TranslocoPipe, Icon, AsistentePanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible()) {
-      <section data-modal="voz" data-zone="voz" class="fixed inset-x-3 bottom-3 z-50 mx-auto grid max-w-xl gap-3 rounded-card border border-border-control bg-surface p-4 shadow-overlay print:hidden" [attr.aria-label]="'voice.title' | transloco">
+      <section data-modal="voz" data-zone="voz" class="fixed inset-x-3 bottom-3 z-50 mx-auto grid max-h-[60dvh] max-w-xl gap-3 overflow-y-auto rounded-card border border-border-control bg-surface p-4 shadow-overlay print:hidden" [attr.aria-label]="'voice.title' | transloco">
         <div class="flex items-start justify-between gap-2">
           <h2 class="flex items-center gap-2 text-base font-semibold"><app-icon name="microfono" [size]="20" /> {{ 'voice.title' | transloco }}</h2>
           <button type="button" data-track="voz.cerrar" class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control hover:bg-surface-muted" [attr.aria-label]="'common.close' | transloco" (click)="voz.cerrarPanel()">
@@ -62,8 +63,15 @@ const EJEMPLOS = ['search', 'go', 'cart', 'prefs', 'actions', 'help'] as const;
         } @else if (voz.estado() === 'inactivo' && !voz.avisoPendiente()) {
           <div class="flex flex-wrap gap-2">
             <button type="button" data-track="voz.hablar-otra-vez" class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 font-semibold text-primary-foreground hover:bg-primary-hover" (click)="voz.alternar()"><app-icon name="microfono" [size]="18" /> {{ 'voice.again' | transloco }}</button>
-            <button type="button" data-track="voz.ayuda" class="min-h-11 rounded-control border border-border-control px-4 font-semibold hover:bg-surface-muted" (click)="voz.ayudaVisible.set(true)">{{ 'voice.help.open' | transloco }}</button>
+            @if (!voz.asistenteVisible()) {
+              <button type="button" data-track="voz.ayuda" class="min-h-11 rounded-control border border-border-control px-4 font-semibold hover:bg-surface-muted" (click)="voz.ayudaVisible.set(true)">{{ 'voice.help.open' | transloco }}</button>
+            }
+            <button type="button" data-track="voz.asistente" class="min-h-11 rounded-control border border-border-control px-4 font-semibold hover:bg-surface-muted" [attr.aria-expanded]="voz.asistenteVisible()" (click)="voz.asistenteVisible.set(!voz.asistenteVisible())">{{ 'asistente.abrir' | transloco }}</button>
           </div>
+        }
+
+        @if (voz.asistenteVisible()) {
+          <app-asistente-panel />
         }
       </section>
     }
@@ -72,5 +80,5 @@ const EJEMPLOS = ['search', 'go', 'cart', 'prefs', 'actions', 'help'] as const;
 export class VoiceBar {
   protected readonly voz = inject(VoiceService);
   protected readonly ejemplos = EJEMPLOS;
-  protected readonly visible = computed(() => this.voz.estado() === 'escuchando' || !!this.voz.mensaje() || !!this.voz.dicho() || this.voz.avisoPendiente() || this.voz.ayudaVisible());
+  protected readonly visible = computed(() => this.voz.estado() === 'escuchando' || !!this.voz.mensaje() || !!this.voz.dicho() || this.voz.avisoPendiente() || this.voz.ayudaVisible() || this.voz.asistenteVisible());
 }

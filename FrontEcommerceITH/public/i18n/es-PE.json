@@ -412,6 +412,67 @@
       }
     }
   },
+  "asistente": {
+    "ajustes": "Ajustes del asistente",
+    "abrir": "Asistente con IA",
+    "titulo": "Asistente de compra (IA)",
+    "clave": "Clave de Google AI Studio",
+    "guardar": "Guardar la clave",
+    "borrarClave": "Borrar la clave",
+    "claveAyuda": "Se guarda solo en este navegador. Créala gratis en aistudio.google.com y bórrala al terminar la demostración.",
+    "aviso": "Lo que digas o escribas se envía a Google. En el plan gratuito Google puede usarlo para mejorar sus productos y personas pueden revisarlo. No digas datos personales. Solo para mayores de 18 años.",
+    "aceptar": "Aceptar",
+    "rechazar": "Ahora no",
+    "conversacion": "Conversación con el asistente",
+    "ejemplo": "Prueba: «quiero un monitor que entre en un escritorio de 100 por 60».",
+    "de": {
+      "persona": "Tú",
+      "asistente": "Asistente"
+    },
+    "pensando": "Pensando…",
+    "detener": "Detener",
+    "detenido": "Asistente detenido",
+    "escribir": "Escribe al asistente",
+    "enviar": "Enviar",
+    "leer": "Leer las respuestas en voz alta",
+    "pagoPorVoz": "Pagar con Yape por voz (demostración)",
+    "pagoSimulado": "Pago simulado: no se cobra dinero. En el pago di «pagar con Yape».",
+    "digitos": "Esa frase tiene muchos números y no se envió a la IA. No dictes códigos, DNI ni tarjetas.",
+    "demasiadas": "Hice varios pasos y me detuve. Dime cómo seguir.",
+    "quitado": "Producto quitado del carrito",
+    "accion": {
+      "buscar": "✓ Busqué «{{q}}»",
+      "ver": "✓ Abrí {{nombre}}",
+      "cabe": "✓ Cabe en el escritorio",
+      "noCabe": "✓ No cabe en el escritorio",
+      "carrito": "✓ Abrí el carrito",
+      "agregar": "✓ Agregué {{n}} × {{nombre}}",
+      "quitar": "✓ Quité {{nombre}}",
+      "pago": "✓ Abrí el pago",
+      "envio": "✓ Usé la dirección guardada",
+      "yape": "✓ Elegí Yape"
+    },
+    "error": {
+      "clave": "La clave no es válida. Bórrala y pega otra.",
+      "limite": "Se agotó el límite gratuito por ahora. Espera un momento o usa la tienda con tus manos o los comandos de voz.",
+      "modelo": "El modelo de IA no está disponible para esta clave.",
+      "red": "No hay conexión con la IA. Los comandos de voz siguen funcionando.",
+      "general": "La IA no pudo responder. Intenta de nuevo."
+    },
+    "pago": {
+      "pedirCodigo": "Yape del celular {{celular}}. Dicta el código de 6 dígitos, número por número.",
+      "pedirCelular": "Dicta los 9 dígitos de tu celular Yape.",
+      "confirmar": "Vas a pagar {{monto}} con Yape ({{celular}}). Pago simulado. Di «confirmar pago» o «cancelar».",
+      "noPagado": "No se pagó. Di «confirmar pago» o «cancelar».",
+      "repetir": "No entendí los números. Repítelos uno por uno o di «cancelar».",
+      "cancelado": "Pago por voz cancelado. No se cobró nada.",
+      "procesando": "Procesando el pago…",
+      "aprobado": "Pago aprobado (simulado).",
+      "rechazado": "Yape rechazó el pago. No se cobró. Dicta otro código.",
+      "sin_respuesta": "Yape no respondió. Revisa el aviso en la pantalla antes de reintentar.",
+      "otro": "No se pudo pagar. Revisa la pantalla."
+    }
+  },
   "voice": {
     "title": "Comandos de voz",
     "button": "Hablar para dar un comando",
@@ -483,7 +544,7 @@
     "loadError": "No pudimos cargar el modelo 3D. Las medidas y el cálculo siguen disponibles.",
     "retry": "Reintentar",
     "modelAlt": "Modelo simple de {{nombre}}: {{ancho}} cm de ancho, {{alto}} cm de alto y {{fondo}} cm de fondo",
-    "note": "Modelo simplificado a escala: muestra el tamaño, no el aspecto del producto.",
+    "note": "Modelo aproximado a escala: las medidas son las de la ficha; los detalles son ilustrativos.",
     "dims": "Medidas",
     "dimsValue": "Ancho {{ancho}} cm · Alto {{alto}} cm · Fondo {{fondo}} cm",
     "dimsNoStand": "Sin base: alto {{alto}} cm · fondo {{fondo}} cm",

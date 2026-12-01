@@ -10,7 +10,7 @@ import { SessionApi } from '../../../core/auth/session.api';
 import { NavigationHistory } from '../../../core/auth/volver';
 import { CartApi } from '../../../core/cart/cart.api';
 import { CatalogApi } from '../../../core/catalog/catalog.api';
-import { VoiceService } from '../../../core/voice/voice.service';
+import { MicButton } from '../../../shared/ui/mic-button/mic-button';
 import { A11yPanel } from '../../../shared/ui/a11y-panel/a11y-panel';
 import { CurrencySelector } from '../../../shared/ui/currency-selector/currency-selector';
 import { Icon } from '../../../shared/ui/icon/icon';
@@ -21,7 +21,7 @@ import { SearchBox } from '../search-box/search-box';
 /** Patrón Z en escritorio: logo → buscador → preferencias, cuenta y carrito (constitución P1, CA-1.1). */
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, RouterLinkActive, TranslocoPipe, Icon, LanguageSelector, CurrencySelector, SearchBox, CdkMenuTrigger, CdkMenu, CdkMenuItem],
+  imports: [MicButton, RouterLink, RouterLinkActive, TranslocoPipe, Icon, LanguageSelector, CurrencySelector, SearchBox, CdkMenuTrigger, CdkMenu, CdkMenuItem],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block sticky top-0 z-30 border-b border-border bg-surface print:hidden', '(document:keydown.escape)': 'cerrarSubmenu()' },
   template: `
@@ -50,19 +50,7 @@ import { SearchBox } from '../search-box/search-box';
 
 
       <div class="ml-auto flex items-center sm:gap-1">
-        @if (voz.disponible) {
-          <button
-            type="button"
-            data-zone="voz"
-            data-track="voz.hablar"
-            class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control hover:bg-surface-muted"
-            [class.bg-primary]="voz.estado() === 'escuchando'"
-            [class.text-primary-foreground]="voz.estado() === 'escuchando'"
-            [attr.aria-pressed]="voz.estado() === 'escuchando'"
-            [attr.aria-label]="(voz.estado() === 'escuchando' ? 'voice.stop' : 'voice.button') | transloco"
-            (click)="voz.alternar()"
-          ><app-icon name="microfono" /></button>
-        }
+        <app-mic-button />
         <!-- Botón visible de accesibilidad: tema, contraste, colores para daltonismo y texto (spec 018, CA-5.12). -->
         <button
           type="button"
@@ -176,7 +164,6 @@ export class Header {
   protected readonly categorias = toSignal(inject(CatalogApi).categoriasConHijas(), { initialValue: [] });
   protected readonly cantidad = inject(CartApi).cantidadTotal;
   private readonly dialog = inject(Dialog);
-  protected readonly voz = inject(VoiceService);
   private readonly overlay = inject(Overlay);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly submenuOculto = signal(false);

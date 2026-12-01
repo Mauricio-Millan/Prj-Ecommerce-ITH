@@ -1,10 +1,11 @@
 ﻿import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DireccionesApi, Direccion } from '../../core/account/direcciones.api';
+import { CheckoutAsistido, CheckoutPuente, ResultadoVozPago } from '../../core/asistente/checkout-puente';
 import { PerfilApi } from '../../core/account/perfil.api';
 import { SessionApi } from '../../core/auth/session.api';
 import { CartApi } from '../../core/cart/cart.api';
@@ -144,6 +145,7 @@ export default class Checkout {
   readonly procesando = signal(false);
   protected readonly resultado = signal<ResultadoBanner | null>(null);
   private intento = 0;
+  private alTerminarPago: ((r: ResultadoVozPago) => void) | null = null;
   private readonly yaReportados = new Set<string>();
 
   // ── Formularios ──
@@ -207,6 +209,39 @@ export default class Checkout {
     this.cart.reconciliar();
     this.currency.init().subscribe();
     this.logger.track('checkout_step', { paso: 1, accion: 'entrar' });
+
+    const puente = inject(CheckoutPuente);
+    puente.actual = this.asistido;
+    inject(DestroyRef).onDestroy(() => {
+      if (puente.actual === this.asistido) puente.actual = null;
+    });
+  }
+
+  /** Lo que la voz puede hacer aquí (spec 022): las mismas acciones y validaciones de los botones, sin exponer datos personales. */
+  private readonly asistido: CheckoutAsistido = {
+    paso: () => this.paso(),
+    listo: () => this.ubigeos().length > 0 && this.tc() !== null,
+    continuar: () => this.continuar(),
+    elegirYape: () => this.cambiarMetodo('yape'),
+    total: () => this.totalTexto(),
+    celular: () => this.yape.controls.celular.value,
+    celularValido: () => this.yape.controls.celular.valid,
+    codigoValido: () => this.yape.controls.codigo.valid,
+    fijarCelular: (v) => this.yape.controls.celular.setValue(v),
+    fijarCodigo: (v) => this.yape.controls.codigo.setValue(v),
+    pagarConYape: () =>
+      new Promise((resolver) => {
+        if (this.paso() !== 1 || this.metodo() !== 'yape' || this.procesando()) return resolver('otro');
+        this.alTerminarPago = resolver;
+        this.pagar();
+        // El formulario no pasó la validación: no se llegó a pagar.
+        if (!this.procesando()) this.terminarPago('otro');
+      }),
+  };
+
+  private terminarPago(r: ResultadoVozPago): void {
+    this.alTerminarPago?.(r);
+    this.alTerminarPago = null;
   }
 
   // ───────────── navegación entre pasos ─────────────
@@ -315,13 +350,17 @@ export default class Checkout {
         this.procesando.set(false);
         this.alResultado(r, metodo, ultimos4);
       },
-      error: () => this.procesando.set(false),
+      error: () => {
+        this.procesando.set(false);
+        this.terminarPago('otro');
+      },
     });
   }
 
   private alResultado(r: ResultadoPago, metodo: MetodoPago, ultimos4?: string): void {
     const medido = r.tipo === 'aprobado' || r.tipo === 'rechazado' || r.tipo === 'sin_respuesta' ? r.tipo : r.tipo === 'SIN_STOCK' ? 'sin_stock' : null;
     if (medido) this.logger.track('payment_result', { metodo, resultado: medido, intento: this.intento });
+    this.terminarPago(r.tipo === 'aprobado' || r.tipo === 'rechazado' || r.tipo === 'sin_respuesta' ? r.tipo : 'otro');
 
     switch (r.tipo) {
       case 'aprobado': {

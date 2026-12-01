@@ -412,6 +412,67 @@
       }
     }
   },
+  "asistente": {
+    "ajustes": "Assistant settings",
+    "abrir": "AI assistant",
+    "titulo": "Shopping assistant (AI)",
+    "clave": "Google AI Studio key",
+    "guardar": "Save key",
+    "borrarClave": "Delete key",
+    "claveAyuda": "Stored only in this browser. Create one for free at aistudio.google.com and delete it after the demo.",
+    "aviso": "What you say or type is sent to Google. On the free tier Google may use it to improve its products and people may review it. Do not share personal data. Adults (18+) only.",
+    "aceptar": "Accept",
+    "rechazar": "Not now",
+    "conversacion": "Conversation with the assistant",
+    "ejemplo": "Try: “I want a monitor that fits a 100 by 60 desk”.",
+    "de": {
+      "persona": "You",
+      "asistente": "Assistant"
+    },
+    "pensando": "Thinking…",
+    "detener": "Stop",
+    "detenido": "Assistant stopped",
+    "escribir": "Type to the assistant",
+    "enviar": "Send",
+    "leer": "Read answers aloud",
+    "pagoPorVoz": "Pay with Yape by voice (demo)",
+    "pagoSimulado": "Simulated payment: no money is charged. At payment say “pay with Yape”.",
+    "digitos": "That phrase has many digits and was not sent to the AI. Do not dictate codes, ID or card numbers.",
+    "demasiadas": "I took several steps and stopped. Tell me how to continue.",
+    "quitado": "Product removed from the cart",
+    "accion": {
+      "buscar": "✓ Searched “{{q}}”",
+      "ver": "✓ Opened {{nombre}}",
+      "cabe": "✓ It fits on the desk",
+      "noCabe": "✓ It does not fit on the desk",
+      "carrito": "✓ Opened the cart",
+      "agregar": "✓ Added {{n}} × {{nombre}}",
+      "quitar": "✓ Removed {{nombre}}",
+      "pago": "✓ Opened checkout",
+      "envio": "✓ Used the saved address",
+      "yape": "✓ Chose Yape"
+    },
+    "error": {
+      "clave": "The key is not valid. Delete it and paste another one.",
+      "limite": "The free limit is used up for now. Wait a moment, or use the store by hand or with voice commands.",
+      "modelo": "The AI model is not available for this key.",
+      "red": "Cannot reach the AI. Voice commands still work.",
+      "general": "The AI could not answer. Try again."
+    },
+    "pago": {
+      "pedirCodigo": "Yape for phone {{celular}}. Say the 6-digit code, one digit at a time.",
+      "pedirCelular": "Say the 9 digits of your Yape phone.",
+      "confirmar": "You are about to pay {{monto}} with Yape ({{celular}}). Simulated payment. Say “confirm payment” or “cancel”.",
+      "noPagado": "Not paid. Say “confirm payment” or “cancel”.",
+      "repetir": "I did not get the numbers. Repeat them one by one or say “cancel”.",
+      "cancelado": "Voice payment cancelled. Nothing was charged.",
+      "procesando": "Processing payment…",
+      "aprobado": "Payment approved (simulated).",
+      "rechazado": "Yape declined the payment. Nothing was charged. Say another code.",
+      "sin_respuesta": "Yape did not answer. Check the notice on screen before retrying.",
+      "otro": "The payment could not be made. Check the screen."
+    }
+  },
   "voice": {
     "title": "Voice commands",
     "button": "Speak a command",
@@ -483,7 +544,7 @@
     "loadError": "We could not load the 3D model. The measurements and the check are still available.",
     "retry": "Try again",
     "modelAlt": "Simple model of {{nombre}}: {{ancho}} cm wide, {{alto}} cm tall and {{fondo}} cm deep",
-    "note": "Simplified scale model: it shows the size, not how the product looks.",
+    "note": "Approximate scale model: sizes come from the spec sheet; details are illustrative.",
     "dims": "Measurements",
     "dimsValue": "Width {{ancho}} cm · Height {{alto}} cm · Depth {{fondo}} cm",
     "dimsNoStand": "Without stand: height {{alto}} cm · depth {{fondo}} cm",
