@@ -73,6 +73,8 @@ export class VoiceService {
   readonly ayudaVisible = signal(false);
   /** El panel del asistente con IA (spec 022). */
   readonly asistenteVisible = signal(false);
+  /** El panel se reduce a una barra pequeña para ver cómo la IA maneja la página (spec 022, HU-7). */
+  readonly minimizado = signal(false);
   /** Conversación con el asistente (spec 022, HU-7): un toque deja el micrófono abierto, por turnos, hasta que la persona lo cierre. */
   readonly conversando = signal(false);
   /** Qué ocurre en la conversación, para mostrarlo con texto y sin depender del sonido. */
@@ -139,6 +141,7 @@ export class VoiceService {
     this.ayudaVisible.set(false);
     this.avisoPendiente.set(false);
     this.asistenteVisible.set(false);
+    this.minimizado.set(false);
     // Cerrar el panel anula lo pendiente del asistente y del pago (spec 022, CA-2.7).
     const config = this.injector.get(AsistenteConfig);
     if (config.activo()) this.injector.get(AsistenteService).reiniciar();

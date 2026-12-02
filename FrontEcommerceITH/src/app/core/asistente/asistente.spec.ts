@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { GTM_ID_TOKEN } from '../analytics/analytics';
 import { CartApi } from '../cart/cart.api';
 import { CatalogApi } from '../catalog/catalog.api';
+import { CurrencyService } from '../currency/currency.service';
 import { InteractionLogger } from '../telemetry/interaction-logger';
 import { interpretarComando } from '../voice/voice.logic';
 import { AsistenteConfig } from './asistente.config';
@@ -334,6 +335,61 @@ describe('AsistenteService (spec 022, HU-2 y HU-3)', () => {
     await turno;
     expect(cart.items()).toEqual([]);
     expect(asistente.ocupado()).toBeFalse();
+  });
+
+  describe('"Arma tu PC" (HU-8)', () => {
+    type Opcion = { sku: string; precio: number };
+    const ultima = () => {
+      const p = pedidos[pedidos.length - 1];
+      return p[p.length - 1].parts[0].functionResponse!.response;
+    };
+    const turno = async (...pasos: Contenido[]) => {
+      guion = [...pasos, dice('Listo')];
+      await asistente.enviar('arma una pc');
+      return ultima();
+    };
+
+    it('abre el armador y ofrece solo piezas compatibles y con stock, de la más barata a la más cara', async () => {
+      const r = await turno(llama('abrir_armador'));
+      expect(r['siguiente_paso']).toBe('cpu');
+      const opciones = r['opciones_del_siguiente_paso'] as Opcion[];
+      expect(opciones.length).toBeGreaterThan(0);
+      expect(opciones.map((o) => o.precio)).toEqual([...opciones.map((o) => o.precio)].sort((a, b) => a - b));
+    });
+
+    it('rechaza lo que no es una opción, un paso inválido y omitir un paso obligatorio', async () => {
+      await turno(llama('abrir_armador'));
+      expect((await turno(llama('armador_elegir', { paso: 'cpu', sku: 'NO-EXISTE' })))['ok']).toBeFalse();
+      expect((await turno(llama('armador_elegir', { paso: 'volante', sku: 'X' })))['ok']).toBeFalse();
+      expect((await turno(llama('armador_omitir', { paso: 'placa' })))['ok']).toBeFalse();
+      expect((await turno(llama('armador_agregar_al_carrito')))['ok']).toBeFalse();
+      expect(cart.items()).toEqual([]);
+    });
+
+    it('fija el presupuesto en soles y rechaza valores no válidos', async () => {
+      await firstValueFrom(TestBed.inject(CurrencyService).init());
+      expect((await turno(llama('armador_presupuesto', { soles: -5 })))['ok']).toBeFalse();
+      const r = await turno(llama('armador_presupuesto', { soles: 3375 }));
+      expect(r['presupuesto']).toBe(3375);
+    });
+
+    it('arma una PC completa solo con las acciones de la IA y la agrega al carrito', async () => {
+      let r = await turno(llama('abrir_armador'));
+      for (let i = 0; i < 8; i++) {
+        const paso = r['siguiente_paso'] as string | undefined;
+        expect(paso).withContext(`paso ${i + 1}`).toBeDefined();
+        const opciones = r['opciones_del_siguiente_paso'] as Opcion[];
+        expect(opciones.length).withContext(`opciones de ${paso}`).toBeGreaterThan(0);
+        r = await turno(llama('armador_elegir', { paso, sku: opciones[0].sku }));
+        expect(r['ok']).withContext(`elegir en ${paso}`).toBeTrue();
+      }
+      expect(r['completo']).toBeTrue();
+      expect(r['conflictos']).toEqual([]);
+      const piezas = (r['piezas'] as { sku: string }[]).map((p) => p.sku);
+      const agregado = await turno(llama('armador_agregar_al_carrito'));
+      expect(agregado['ok']).toBeTrue();
+      expect(cart.items().map((l) => l.sku).sort()).toEqual([...piezas].sort());
+    });
   });
 
   it('sin aceptar el aviso no se envía nada', async () => {

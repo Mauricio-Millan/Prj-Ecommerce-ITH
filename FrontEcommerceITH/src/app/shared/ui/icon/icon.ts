@@ -1,6 +1,6 @@
 ﻿import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import {
-  Accessibility, ArrowLeft, Box, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleQuestionMark, CircleX, Copy, CreditCard, Lock, Smartphone, Cpu, Globe, Info, Laptop, LayoutDashboard, LogOut, LucideAngularModule, Menu,
+  Accessibility, ArrowLeft, Box, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleCheck, CircleQuestionMark, CircleX, Copy, CreditCard, Lock, Smartphone, Cpu, Globe, Info, Laptop, LayoutDashboard, LogOut, LucideAngularModule, Menu, Minus,
   Monitor, Mouse, Package, PackageCheck, PackageX, Mic, ScanBarcode, Search, SearchX, ShoppingCart, SlidersHorizontal, Trash2, TriangleAlert, Truck, User, Wrench, X,
 } from 'lucide-angular';
 
@@ -20,6 +20,8 @@ const ICONOS = {
   menu: Menu,
   eliminar: Trash2,
   cerrar: X,
+  minimizar: Minus,
+  expandir: ChevronUp,
   compatible: CircleCheck,
   incompatible: CircleX,
   sinConfirmar: CircleQuestionMark,

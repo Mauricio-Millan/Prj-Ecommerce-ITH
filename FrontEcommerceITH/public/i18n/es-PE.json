@@ -450,7 +450,12 @@
       "quitar": "✓ Quité {{nombre}}",
       "pago": "✓ Abrí el pago",
       "envio": "✓ Usé la dirección guardada",
-      "yape": "✓ Elegí Yape"
+      "yape": "✓ Elegí Yape",
+      "armador": "✓ Abrí Arma tu PC",
+      "armadorElegir": "✓ Elegí {{nombre}}",
+      "armadorOmitir": "✓ Omití el paso «{{paso}}»",
+      "armadorPresupuesto": "✓ Presupuesto de S/ {{monto}}",
+      "armadorCarrito": "✓ Agregué el armado al carrito"
     },
     "error": {
       "clave": "La clave no es válida. Bórrala y pega otra.",
@@ -475,6 +480,8 @@
     }
   },
   "voice": {
+    "minimize": "Minimizar el panel de voz",
+    "expand": "Mostrar el panel de voz",
     "conversation": {
       "start": "Conversar con el asistente",
       "stop": "Terminar la conversación",

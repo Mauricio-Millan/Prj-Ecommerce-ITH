@@ -450,7 +450,12 @@
       "quitar": "✓ Removed {{nombre}}",
       "pago": "✓ Opened checkout",
       "envio": "✓ Used the saved address",
-      "yape": "✓ Chose Yape"
+      "yape": "✓ Chose Yape",
+      "armador": "✓ Opened Build your PC",
+      "armadorElegir": "✓ Chose {{nombre}}",
+      "armadorOmitir": "✓ Skipped the “{{paso}}” step",
+      "armadorPresupuesto": "✓ Budget of S/ {{monto}}",
+      "armadorCarrito": "✓ Added the build to the cart"
     },
     "error": {
       "clave": "The key is not valid. Delete it and paste another one.",
@@ -475,6 +480,8 @@
     }
   },
   "voice": {
+    "minimize": "Minimize the voice panel",
+    "expand": "Show the voice panel",
     "conversation": {
       "start": "Talk with the assistant",
       "stop": "End the conversation",

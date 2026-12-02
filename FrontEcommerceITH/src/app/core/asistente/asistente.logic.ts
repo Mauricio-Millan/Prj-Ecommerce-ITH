@@ -77,6 +77,7 @@ export function interpretarPago(texto: string): OrdenPago {
 
 const texto = (description: string) => ({ type: 'string', description });
 const numero = (description: string) => ({ type: 'number', description });
+const PASO = { type: 'string', enum: ['cpu', 'placa', 'ram', 'gpu', 'almacenamiento', 'fuente', 'case', 'cooler'], description: 'Paso del armador, en este orden' };
 const objeto = (properties: Record<string, unknown>, required: string[]) => ({ type: 'object', properties, required });
 
 /** Lista cerrada de acciones (CA-2.2). No hay ninguna para pagar, borrar datos ni entrar al panel. */
@@ -97,6 +98,12 @@ export const HERRAMIENTAS = [
   { name: 'ir_al_pago', description: 'Abre el proceso de compra.' },
   { name: 'continuar_envio', description: 'Confirma el envío con la dirección guardada del cliente y pasa a la revisión y pago.' },
   { name: 'elegir_yape', description: 'Elige Yape como método de pago. No paga.' },
+  { name: 'abrir_armador', description: 'Abre "Arma tu PC" y devuelve el estado del armado y las piezas compatibles del paso actual.' },
+  { name: 'armador_opciones', description: 'Muestra en pantalla un paso del armador y devuelve sus piezas compatibles con lo ya elegido, de la más barata a la más cara.', parameters: objeto({ paso: PASO }, ['paso']) },
+  { name: 'armador_elegir', description: 'Elige una pieza compatible en un paso del armador. Devuelve el estado y las piezas del siguiente paso.', parameters: objeto({ paso: PASO, sku: texto('SKU de una pieza devuelta por el armador') }, ['paso', 'sku']) },
+  { name: 'armador_omitir', description: 'Omite un paso opcional: la tarjeta de video si el procesador trae gráficos integrados, o el cooler si trae disipador.', parameters: objeto({ paso: PASO }, ['paso']) },
+  { name: 'armador_presupuesto', description: 'Fija el presupuesto máximo del armado, en soles.', parameters: objeto({ soles: numero('Presupuesto máximo en soles') }, ['soles']) },
+  { name: 'armador_agregar_al_carrito', description: 'Agrega al carrito todas las piezas del armado, que debe estar completo. Antes hay que confirmarlo con el cliente.' },
 ];
 
 export interface ContextoAsistente {
@@ -113,6 +120,9 @@ export function instrucciones(c: ContextoAsistente): string {
     `Responde en ${c.idioma === 'en-US' ? 'inglés' : 'español'}, en texto plano sin Markdown y en una o dos frases cortas, porque se leen en voz alta.`,
     'Nunca inventes productos, precios, stock ni medidas: consúltalos con las herramientas.',
     'Si varios productos sirven, pregunta cuál antes de agregar. No agregues ni quites nada que el cliente no haya pedido.',
+    'Para armar una PC usa el armador: ábrelo, fija el presupuesto si el cliente lo dice y recorre los pasos en orden (procesador, placa madre, memoria RAM, tarjeta de video, almacenamiento, fuente, case y cooler).',
+    'Las piezas que devuelve el armador ya son compatibles entre sí: elige según lo que pida el cliente y sin pasarte del presupuesto, y comenta brevemente cada elección. La tarjeta de video y el cooler pueden ser opcionales: el estado lo indica.',
+    'Antes de agregar todo el armado al carrito, resume las piezas y el total y pide confirmación.',
     'No puedes pagar: no existe una herramienta para eso.',
     c.pagoPorVoz
       ? 'Para pagar con Yape, el cliente, ya en la revisión del pedido, debe decir exactamente "pagar con Yape"; la tienda se encarga del resto.'

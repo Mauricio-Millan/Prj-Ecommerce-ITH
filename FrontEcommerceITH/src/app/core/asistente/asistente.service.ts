@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { TranslocoService } from '@jsverse/transloco';
 import { ToastService } from '../../shared/ui/toast/toast';
 import { cabeEnEscritorio, combinar, leerCm, medidasDe } from '../ar/ar.logic';
 import { SessionApi } from '../auth/session.api';
@@ -10,6 +11,11 @@ import { Producto } from '../catalog/catalog.models';
 import { CurrencyService } from '../currency/currency.service';
 import { precioPenCentimos } from '../currency/money';
 import { LanguageService } from '../i18n/language.service';
+import { ArmadorStore } from '../builder/armador.store';
+import { OMITIDO } from '../builder/builder.models';
+import { candidatas, obligatorio, pieza, precioCentimos } from '../builder/builder.logic';
+import { PASOS, PasoId, defDePaso } from '../builder/pasos';
+import { MotivoTraductor } from '../../pages/armador/motivo-traductor';
 import { SearchApi } from '../search/search.api';
 import { InteractionLogger } from '../telemetry/interaction-logger';
 import { AsistenteConfig } from './asistente.config';
@@ -18,7 +24,8 @@ import { CheckoutPuente } from './checkout-puente';
 import { Contenido, ErrorIa, GEMINI_MODELOS, GeminiApi, Parte } from './gemini.api';
 
 /** Acciones que puede pedir la IA con una sola frase antes de detenerse (CA-5.2). */
-export const MAX_ACCIONES = 6;
+export const MAX_ACCIONES = 20;
+const MAX_OPCIONES = 10;
 const MAX_RESULTADOS = 6;
 /** El modelo que ya respondió va primero: si el principal está saturado, no se vuelve a esperar en cada frase. */
 const ordenar = (preferido?: string) => (preferido ? [preferido, ...GEMINI_MODELOS.filter((m) => m !== preferido)] : GEMINI_MODELOS);
@@ -52,6 +59,9 @@ export class AsistenteService {
   private readonly config = inject(AsistenteConfig);
   private readonly lang = inject(LanguageService).lang;
   private readonly toast = inject(ToastService);
+  private readonly armador = inject(ArmadorStore);
+  private readonly motivos = inject(MotivoTraductor);
+  private readonly transloco = inject(TranslocoService);
   private readonly logger = inject(InteractionLogger);
 
   readonly lineas = signal<Linea[]>([]);
@@ -273,6 +283,97 @@ export class AsistenteService {
         this.hecho('yape');
         return { ok: true, total: c.total() };
       }
+      default:
+        return nombre === 'abrir_armador' || nombre.startsWith('armador_') ? this.armadorAccion(nombre, args) : fallo('Acción no disponible');
+    }
+  }
+
+  // ───────────── "Arma tu PC" ─────────────
+
+  private paso(valor: unknown): PasoId | null {
+    return PASOS.find((p) => p.id === valor)?.id ?? null;
+  }
+
+  /** Las piezas de un paso que se pueden elegir ahora: compatibles con lo ya elegido y con stock, de la más barata a la más cara. */
+  private opciones(paso: PasoId): Resultado[] {
+    const tc = this.armador.tc();
+    return candidatas(paso, this.armador.armado(), this.armador.ctx())
+      .filter((c) => c.evaluacion.compatible && c.producto.stock > 0)
+      .slice(0, MAX_OPCIONES)
+      .map(({ producto: p, evaluacion }) => ({
+        sku: p.sku, nombre: p.nombre, precio: precioCentimos(p, tc) / 100, stock: p.stock,
+        ...Object.fromEntries(defDePaso(paso).specs.filter((k) => p.especificaciones[k] !== undefined).map((k) => [k, p.especificaciones[k]])),
+        ...(evaluacion.sinDatos && { aviso: 'No se pudo verificar toda la compatibilidad' }),
+      }));
+  }
+
+  private estadoArmador(): Resultado {
+    const a = this.armador.armado();
+    const ctx = this.armador.ctx();
+    const e = this.armador.estado();
+    const tc = this.armador.tc();
+    const actual = a.pasoActual === 'resumen' ? null : this.paso(a.pasoActual);
+    return {
+      ok: true,
+      moneda: tc ? 'PEN' : 'USD',
+      piezas: PASOS.map((d) => {
+        const p = pieza(a, d.id, ctx);
+        return { paso: d.id, estado: a.piezas[d.id] === OMITIDO ? 'omitido' : p ? 'elegida' : 'pendiente', obligatorio: obligatorio(d.id, a, ctx).obligatorio, ...(p && { sku: p.sku, nombre: p.nombre, precio: precioCentimos(p, tc) / 100 }) };
+      }),
+      faltan: e.faltantes,
+      conflictos: e.conflictos.map((c) => ({ paso: c.afectado, motivo: this.motivos.texto(c.motivo) })),
+      total: e.totalCentimos / 100,
+      presupuesto: a.presupuestoCentimos === null ? null : a.presupuestoCentimos / 100,
+      restante: e.restanteCentimos === null ? null : e.restanteCentimos / 100,
+      completo: e.completo,
+      ...(actual && { siguiente_paso: actual, opciones_del_siguiente_paso: this.opciones(actual) }),
+    };
+  }
+
+  /** Todas las acciones del armador abren la página primero: así la persona ve lo que hace la IA. */
+  private async armadorAccion(nombre: string, args: Record<string, unknown>): Promise<Resultado> {
+    if (!this.router.url.startsWith('/armador')) await this.router.navigateByUrl('/armador');
+    const a = this.armador;
+    a.refrescar();
+    const paso = this.paso(args['paso']);
+    switch (nombre) {
+      case 'abrir_armador':
+        this.hecho('armador');
+        return this.estadoArmador();
+      case 'armador_opciones':
+        if (!paso) return fallo('Paso no válido');
+        a.irA(paso);
+        return { ok: true, paso, obligatorio: obligatorio(paso, a.armado(), a.ctx()).obligatorio, opciones: this.opciones(paso) };
+      case 'armador_elegir': {
+        if (!paso) return fallo('Paso no válido');
+        const c = candidatas(paso, a.armado(), a.ctx()).find((x) => x.producto.sku === String(args['sku'] ?? '').trim().toUpperCase());
+        if (!c) return fallo('Ese SKU no es una opción de este paso');
+        if (!c.evaluacion.compatible) return fallo(`No es compatible: ${c.evaluacion.motivos.map((m) => this.motivos.texto(m)).join('; ')}`);
+        if (c.producto.stock <= 0) return fallo('Está agotado');
+        a.irA(paso);
+        a.elegir(paso, c.producto.sku);
+        this.hecho('armadorElegir', { nombre: c.producto.nombre });
+        return this.estadoArmador();
+      }
+      case 'armador_omitir':
+        if (!paso) return fallo('Paso no válido');
+        if (obligatorio(paso, a.armado(), a.ctx()).obligatorio) return fallo('Ese paso es obligatorio');
+        a.omitir(paso);
+        this.hecho('armadorOmitir', { paso: this.transloco.translate(`builder.step.${paso}`) });
+        return this.estadoArmador();
+      case 'armador_presupuesto': {
+        const soles = Number(args['soles']);
+        if (!a.tc()) return fallo('El presupuesto se fija en soles y ahora no hay tipo de cambio');
+        if (!Number.isFinite(soles) || soles <= 0 || soles > 1_000_000) return fallo('Presupuesto no válido');
+        a.fijarPresupuesto(Math.round(soles * 100));
+        this.hecho('armadorPresupuesto', { monto: String(soles) });
+        return this.estadoArmador();
+      }
+      case 'armador_agregar_al_carrito':
+        if (!a.estado().completo) return { ok: false, motivo: 'El armado no está completo', faltan: a.estado().faltantes };
+        a.enviarAlCarrito();
+        this.hecho('armadorCarrito');
+        return this.carrito();
       default:
         return fallo('Acción no disponible');
     }
