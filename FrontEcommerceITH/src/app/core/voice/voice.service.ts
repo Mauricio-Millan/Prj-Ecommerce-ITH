@@ -4,7 +4,7 @@ import { Injector, Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { AsistenteConfig } from '../asistente/asistente.config';
-import { esDetener, ocultarDigitos, vaAlAsistente } from '../asistente/asistente.logic';
+import { esDetener, esFinConversacion, ocultarDigitos, vaAlAsistente } from '../asistente/asistente.logic';
 import { AsistenteService } from '../asistente/asistente.service';
 import { AvisoPago, PagoVozService } from '../asistente/pago-voz.service';
 import { MiEquipoService } from '../compat/mi-equipo.service';
@@ -41,6 +41,8 @@ export interface MensajeVoz {
 }
 
 const KEY_AVISO = 'voz_aviso';
+/** Reinicios seguidos sin oír nada (≈ 8 s cada uno) antes de cerrar solo el micrófono de la conversación. */
+const MAX_SILENCIOS = 8;
 const LENGUA: Record<string, string> = { 'es-PE': 'es-PE', 'en-US': 'en-US', 'qu-PE': 'es-PE' };
 
 const fabrica = (): FabricaReconocedor | null => {
@@ -71,25 +73,58 @@ export class VoiceService {
   readonly ayudaVisible = signal(false);
   /** El panel del asistente con IA (spec 022). */
   readonly asistenteVisible = signal(false);
+  /** Conversación con el asistente (spec 022, HU-7): un toque deja el micrófono abierto, por turnos, hasta que la persona lo cierre. */
+  readonly conversando = signal(false);
+  /** Qué ocurre en la conversación, para mostrarlo con texto y sin depender del sonido. */
+  readonly turno = signal<'escuchando' | 'pensando' | 'hablando' | null>(null);
 
   private reconocedor: Reconocedor | null = null;
   private inicio = 0;
   private huboResultado = false;
+  private silencios = 0;
 
   /** Pulsar el micrófono: abre el aviso la primera vez, escucha, o deja de escuchar. */
   alternar(): void {
+    if (this.conversando()) return this.terminarConversacion();
     if (this.estado() === 'escuchando') return this.detener();
     if (!localStore.get(KEY_AVISO)) {
       this.avisoPendiente.set(true);
       return;
     }
-    this.escuchar();
+    this.empezar();
   }
 
   aceptarAviso(): void {
     localStore.set(KEY_AVISO, true);
     this.avisoPendiente.set(false);
+    this.empezar();
+  }
+
+  /** Con el asistente activo, un toque abre la conversación; sin él, escucha un solo comando como siempre. */
+  private empezar(): void {
+    const config = this.injector.get(AsistenteConfig);
+    if (config.activo()) {
+      this.conversando.set(true);
+      config.forzarLectura.set(true);
+      this.silencios = 0;
+      this.asistenteVisible.set(true);
+    }
     this.escuchar();
+  }
+
+  /** Cierra el micrófono y anula lo pendiente: nada se ejecuta después (spec 022, CA-7.4). */
+  terminarConversacion(clave = 'voice.conversation.ended'): void {
+    if (!this.conversando()) return;
+    this.conversando.set(false);
+    this.turno.set(null);
+    this.huboResultado = true; // el cierre no es un "no te escuché"
+    const config = this.injector.get(AsistenteConfig);
+    config.forzarLectura.set(false);
+    config.callar();
+    if (config.activo()) this.injector.get(AsistenteService).detener();
+    this.reconocedor?.abort();
+    this.estado.set('inactivo');
+    this.mensaje.set({ clave, tipo: 'info' });
   }
 
   rechazarAviso(): void {
@@ -97,6 +132,7 @@ export class VoiceService {
   }
 
   cerrarPanel(): void {
+    this.terminarConversacion();
     this.detener();
     this.mensaje.set(null);
     this.dicho.set('');
@@ -112,7 +148,8 @@ export class VoiceService {
 
   private escuchar(): void {
     const Fabrica = fabrica();
-    if (!Fabrica) return;
+    if (!Fabrica || this.reconocedor) return;
+    this.turno.set(this.conversando() ? 'escuchando' : null);
     this.mensaje.set(null);
     this.dicho.set('');
     this.huboResultado = false;
@@ -130,18 +167,26 @@ export class VoiceService {
       this.dicho.set(pagando ? ocultarDigitos(texto) : texto);
       if (ultimo.isFinal) {
         this.huboResultado = true;
+        this.silencios = 0;
         this.atender(texto);
       }
     };
     r.onerror = (e) => {
+      // En la conversación, el silencio no es un error: se cuenta al terminar y se vuelve a escuchar.
+      if (e.error === 'aborted' || (this.conversando() && e.error === 'no-speech')) return;
       this.huboResultado = true;
       const denegado = e.error === 'not-allowed' || e.error === 'service-not-allowed';
       this.mensaje.set({ clave: denegado ? 'voice.error.denied' : e.error === 'no-speech' ? 'voice.error.noSpeech' : 'voice.error.generic', tipo: 'aviso' });
       this.registrar('error', 'ninguno');
+      if (this.conversando()) this.terminarConversacion(denegado ? 'voice.error.denied' : 'voice.error.generic');
     };
     r.onend = () => {
       this.estado.set('inactivo');
       this.reconocedor = null;
+      if (this.conversando()) {
+        if (!this.huboResultado && ++this.silencios >= MAX_SILENCIOS) return this.terminarConversacion('voice.conversation.timeout');
+        return this.reanudar();
+      }
       if (!this.huboResultado) this.mensaje.set({ clave: 'voice.error.noSpeech', tipo: 'aviso' });
     };
     this.reconocedor = r;
@@ -155,6 +200,19 @@ export class VoiceService {
 
   private detener(): void {
     this.reconocedor?.stop();
+  }
+
+  /** Vuelve a abrir el micrófono cuando el asistente terminó de pensar y de hablar: así no se oye a sí mismo. */
+  private reanudar(): void {
+    if (!this.conversando()) return;
+    const config = this.injector.get(AsistenteConfig);
+    const pensando = config.activo() && this.injector.get(AsistenteService).ocupado();
+    if (pensando || config.hablando() || this.injector.get(PagoVozService).fase() === 'pagando') {
+      this.turno.set(config.hablando() ? 'hablando' : 'pensando');
+      setTimeout(() => this.reanudar(), 300);
+      return;
+    }
+    setTimeout(() => this.conversando() && this.escuchar(), 250);
   }
 
   /** Orden de prioridad: "detente", pago por voz (local), comandos de la tienda y, si no es ninguno, el asistente con IA. */
@@ -175,12 +233,17 @@ export class VoiceService {
       this.asistenteVisible.set(false); // durante el pago se ve el formulario, no la conversación
       return this.registrar('ok', 'pago');
     }
+    if (this.conversando() && esFinConversacion(texto)) {
+      this.terminarConversacion();
+      return this.registrar('ok', 'conversacion');
+    }
     const c = interpretarComando(texto);
     const sinBoton = c.tipo === 'accion' && c.accion === 'agregar' && !this.botonAgregar();
     if (asistente && (vaAlAsistente(c) || sinBoton)) {
       this.mensaje.set(null);
       this.dicho.set('');
       this.asistenteVisible.set(true);
+      this.turno.set(this.conversando() ? 'pensando' : null);
       void asistente.enviar(texto);
       return this.registrar('ia', c.tipo);
     }

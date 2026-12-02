@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { AsistenteConfig } from '../../../core/asistente/asistente.config';
 import { VoiceService } from '../../../core/voice/voice.service';
 import { Icon } from '../icon/icon';
 
@@ -16,10 +17,10 @@ import { Icon } from '../icon/icon';
         data-zone="voz"
         data-track="voz.hablar"
         class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control hover:bg-surface-muted"
-        [class.bg-primary]="voz.estado() === 'escuchando'"
-        [class.text-primary-foreground]="voz.estado() === 'escuchando'"
-        [attr.aria-pressed]="voz.estado() === 'escuchando'"
-        [attr.aria-label]="(voz.estado() === 'escuchando' ? 'voice.stop' : 'voice.button') | transloco"
+        [class.bg-primary]="activo()"
+        [class.text-primary-foreground]="activo()"
+        [attr.aria-pressed]="activo()"
+        [attr.aria-label]="etiqueta() | transloco"
         (click)="voz.alternar()"
       ><app-icon name="microfono" /></button>
     }
@@ -27,4 +28,10 @@ import { Icon } from '../icon/icon';
 })
 export class MicButton {
   protected readonly voz = inject(VoiceService);
+  private readonly config = inject(AsistenteConfig);
+  protected readonly activo = computed(() => this.voz.estado() === 'escuchando' || this.voz.conversando());
+  /** Con el asistente activo, un toque abre la conversación; la etiqueta lo dice. */
+  protected readonly etiqueta = computed(() =>
+    this.voz.conversando() ? 'voice.conversation.stop' : this.voz.estado() === 'escuchando' ? 'voice.stop' : this.config.activo() ? 'voice.conversation.start' : 'voice.button',
+  );
 }

@@ -40,6 +40,13 @@ export const ocultarDigitos = (texto: string): string =>
     .map((p) => (comoDigitos(normalizar(p)) !== null || /\d/.test(p) ? '•' : p))
     .join(' ');
 
+const FIN_CONVERSACION = [
+  'terminar', 'terminar conversacion', 'terminar la conversacion', 'fin de la conversacion', 'finalizar conversacion', 'salir', 'adios',
+  'dejar de escuchar', 'detente', 'detener', 'para', 'stop', 'end conversation', 'goodbye', 'stop listening',
+];
+/** Con la conversación abierta, estas frases cierran el micrófono (spec 022, HU-7). */
+export const esFinConversacion = (texto: string): boolean => FIN_CONVERSACION.includes(normalizar(texto));
+
 export const esDetener = (texto: string): boolean => ['detente', 'detener', 'cancelar', 'cancela', 'para', 'stop', 'cancel'].includes(normalizar(texto));
 
 /** Con el asistente activo, estas frases van a la IA; las demás siguen siendo comandos locales (CA-2.1). La IA no puede pagar. */

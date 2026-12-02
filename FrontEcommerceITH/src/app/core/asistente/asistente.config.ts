@@ -14,6 +14,11 @@ export class AsistenteConfig {
   /** Interruptor de demostración, apagado de inicio (CA-4.1). */
   readonly pagoPorVoz = signal(localStore.get<boolean>('ia_pago_voz') === true);
   readonly activo = computed(() => !!this.clave() && this.aceptado());
+  /** En la conversación el asistente siempre habla, aunque la lectura esté apagada: así se sabe cuándo es el turno de la persona. */
+  readonly forzarLectura = signal(false);
+  /** Mientras habla, el micrófono se queda cerrado para no oírlo a él (spec 022, HU-7). */
+  readonly hablando = signal(false);
+  private actual: SpeechSynthesisUtterance | null = null;
 
   guardarClave(texto: string): void {
     const clave = texto.trim();
@@ -45,16 +50,31 @@ export class AsistenteConfig {
     localStore.set('ia_pago_voz', valor);
   }
 
-  /** Lee en voz alta solo si la persona lo activó (CA-2.9). */
+  /** Lee en voz alta si la persona lo activó (CA-2.9) o si hay una conversación abierta. */
   decir(texto: string, idioma: string): void {
-    if (!this.leer() || !globalThis.speechSynthesis) return;
+    if ((!this.leer() && !this.forzarLectura()) || !globalThis.speechSynthesis) return;
     this.callar();
     const frase = new SpeechSynthesisUtterance(texto);
     frase.lang = idioma === 'en-US' ? 'en-US' : 'es-PE';
+    this.actual = frase;
+    this.hablando.set(true);
+    // Algunos celulares no avisan cuando termina de hablar: un plazo evita dejar el micrófono cerrado para siempre.
+    const plazo = setTimeout(() => fin(), 4000 + texto.length * 90);
+    const fin = () => {
+      clearTimeout(plazo);
+      if (this.actual === frase) {
+        this.actual = null;
+        this.hablando.set(false);
+      }
+    };
+    frase.onend = fin;
+    frase.onerror = fin;
     globalThis.speechSynthesis.speak(frase);
   }
 
   callar(): void {
+    this.actual = null;
+    this.hablando.set(false);
     globalThis.speechSynthesis?.cancel();
   }
 }

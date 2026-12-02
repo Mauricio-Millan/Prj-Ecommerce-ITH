@@ -26,7 +26,7 @@ const EJEMPLOS = ['search', 'go', 'cart', 'prefs', 'actions', 'help'] as const;
 
         <!-- El resultado se anuncia a los lectores de pantalla (CA-3.2). -->
         <div role="status" aria-live="polite" class="grid gap-1">
-          @if (voz.estado() === 'escuchando') {
+          @if (voz.estado() === 'escuchando' && !voz.conversando()) {
             <p class="font-semibold">{{ 'voice.listening' | transloco }}</p>
           }
           @if (voz.dicho()) {
@@ -39,6 +39,14 @@ const EJEMPLOS = ['search', 'go', 'cart', 'prefs', 'actions', 'help'] as const;
             </p>
           }
         </div>
+
+        @if (voz.conversando()) {
+          <div data-zone="voz" class="grid gap-2 rounded-control bg-surface-muted p-3 text-sm">
+            <p class="flex items-center gap-2 font-semibold"><app-icon name="microfono" [size]="18" /> {{ 'voice.conversation.active' | transloco }}</p>
+            <p>{{ 'voice.conversation.turn.' + (voz.turno() ?? 'escuchando') | transloco }}</p>
+            <button type="button" data-track="voz.terminar-conversacion" class="min-h-11 justify-self-start rounded-control border border-border-control px-4 font-semibold hover:bg-surface" (click)="voz.terminarConversacion()">{{ 'voice.conversation.end' | transloco }}</button>
+          </div>
+        }
 
         @if (voz.avisoPendiente()) {
           <div class="grid gap-2 rounded-control bg-surface-muted p-3 text-sm">
@@ -60,7 +68,7 @@ const EJEMPLOS = ['search', 'go', 'cart', 'prefs', 'actions', 'help'] as const;
             </ul>
             <p class="text-muted">{{ 'voice.help.blocked' | transloco }}</p>
           </div>
-        } @else if (voz.estado() === 'inactivo' && !voz.avisoPendiente()) {
+        } @else if (voz.estado() === 'inactivo' && !voz.avisoPendiente() && !voz.conversando()) {
           <div class="flex flex-wrap gap-2">
             <button type="button" data-track="voz.hablar-otra-vez" class="inline-flex min-h-11 items-center gap-2 rounded-control bg-primary px-4 font-semibold text-primary-foreground hover:bg-primary-hover" (click)="voz.alternar()"><app-icon name="microfono" [size]="18" /> {{ 'voice.again' | transloco }}</button>
             @if (!voz.asistenteVisible()) {
@@ -80,5 +88,5 @@ const EJEMPLOS = ['search', 'go', 'cart', 'prefs', 'actions', 'help'] as const;
 export class VoiceBar {
   protected readonly voz = inject(VoiceService);
   protected readonly ejemplos = EJEMPLOS;
-  protected readonly visible = computed(() => this.voz.estado() === 'escuchando' || !!this.voz.mensaje() || !!this.voz.dicho() || this.voz.avisoPendiente() || this.voz.ayudaVisible() || this.voz.asistenteVisible());
+  protected readonly visible = computed(() => this.voz.estado() === 'escuchando' || !!this.voz.mensaje() || !!this.voz.dicho() || this.voz.avisoPendiente() || this.voz.ayudaVisible() || this.voz.asistenteVisible() || this.voz.conversando());
 }

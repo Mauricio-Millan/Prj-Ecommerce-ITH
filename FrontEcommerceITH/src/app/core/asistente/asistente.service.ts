@@ -15,11 +15,13 @@ import { InteractionLogger } from '../telemetry/interaction-logger';
 import { AsistenteConfig } from './asistente.config';
 import { HERRAMIENTAS, instrucciones, tieneSecuenciaDeDigitos } from './asistente.logic';
 import { CheckoutPuente } from './checkout-puente';
-import { Contenido, ErrorIa, GeminiApi, Parte } from './gemini.api';
+import { Contenido, ErrorIa, GEMINI_MODELOS, GeminiApi, Parte } from './gemini.api';
 
 /** Acciones que puede pedir la IA con una sola frase antes de detenerse (CA-5.2). */
 export const MAX_ACCIONES = 6;
 const MAX_RESULTADOS = 6;
+/** El modelo que ya respondió va primero: si el principal está saturado, no se vuelve a esperar en cada frase. */
+const ordenar = (preferido?: string) => (preferido ? [preferido, ...GEMINI_MODELOS.filter((m) => m !== preferido)] : GEMINI_MODELOS);
 
 /** Una línea de la conversación: lo que dijo la persona o la IA (texto), o una nota de la tienda (clave de traducción). */
 export interface Linea {
@@ -57,6 +59,8 @@ export class AsistenteService {
 
   /** Conversación que se reenvía a la IA; solo en memoria y solo con turnos completos. */
   private historial: Contenido[] = [];
+  /** El modelo que escribió el historial. */
+  private modelo: string | undefined;
   private enCurso: AbortController | null = null;
 
   async enviar(dicho: string): Promise<void> {
@@ -77,11 +81,14 @@ export class AsistenteService {
     const contenidos: Contenido[] = [...this.historial, { role: 'user', parts: [{ text: texto }] }];
     let acciones = 0;
     let resultado = 'ok';
+    let modeloTurno = this.modelo;
 
     try {
       for (;;) {
-        const respuesta = await this.gemini.generar(clave, this.sistema(), contenidos, HERRAMIENTAS, control.signal);
+        // Tras una acción se sigue con el mismo modelo: las firmas de su razonamiento solo valen para él.
+        const { contenido: respuesta, modelo } = await this.gemini.generar(clave, this.sistema(), contenidos, HERRAMIENTAS, control.signal, acciones === 0 ? ordenar(modeloTurno) : [modeloTurno!], modeloTurno);
         if (control.signal.aborted) return;
+        modeloTurno = modelo;
         contenidos.push(respuesta);
         const llamadas = respuesta.parts.flatMap((p) => (p.functionCall ? [p.functionCall] : []));
 
@@ -92,6 +99,7 @@ export class AsistenteService {
             this.config.decir(dichoPorIa, this.lang());
           }
           this.historial = contenidos;
+          this.modelo = modeloTurno;
           return;
         }
 
@@ -111,7 +119,7 @@ export class AsistenteService {
     } catch (e) {
       if (control.signal.aborted) return;
       resultado = e instanceof ErrorIa ? e.tipo : 'general';
-      this.anotar({ de: 'aviso', clave: `asistente.error.${resultado}` });
+      this.anotar({ de: 'aviso', clave: `asistente.error.${resultado}`, params: { detalle: e instanceof ErrorIa ? e.detalle : '' } });
     } finally {
       if (control.signal.aborted) resultado = 'detenido';
       if (this.enCurso === control) {
@@ -133,6 +141,7 @@ export class AsistenteService {
   reiniciar(): void {
     this.detener();
     this.historial = [];
+    this.modelo = undefined;
     this.lineas.set([]);
   }
 

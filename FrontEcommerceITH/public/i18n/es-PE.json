@@ -454,10 +454,11 @@
     },
     "error": {
       "clave": "La clave no es válida. Bórrala y pega otra.",
-      "limite": "Se agotó el límite gratuito por ahora. Espera un momento o usa la tienda con tus manos o los comandos de voz.",
-      "modelo": "El modelo de IA no está disponible para esta clave.",
+      "limite": "Se agotó el límite gratuito por ahora ({{detalle}}). Espera un momento o usa la tienda con tus manos o los comandos de voz.",
+      "modelo": "El modelo de IA no está disponible para esta clave ({{detalle}}).",
       "red": "No hay conexión con la IA. Los comandos de voz siguen funcionando.",
-      "general": "La IA no pudo responder. Intenta de nuevo."
+      "general": "La IA no pudo responder ({{detalle}}). Intenta de nuevo.",
+      "ocupado": "El servicio de IA de Google está saturado ({{detalle}}). Probé otros modelos sin éxito: espera un minuto y vuelve a intentar."
     },
     "pago": {
       "pedirCodigo": "Yape del celular {{celular}}. Dicta el código de 6 dígitos, número por número.",
@@ -474,6 +475,19 @@
     }
   },
   "voice": {
+    "conversation": {
+      "start": "Conversar con el asistente",
+      "stop": "Terminar la conversación",
+      "active": "Conversación abierta: el micrófono sigue atento. Habla con frases naturales.",
+      "end": "Terminar conversación",
+      "ended": "Conversación terminada. El micrófono se cerró.",
+      "timeout": "Cerré el micrófono porque no oí nada por un rato. Tócalo para continuar.",
+      "turn": {
+        "escuchando": "Te escucho…",
+        "pensando": "El asistente está pensando…",
+        "hablando": "El asistente está hablando…"
+      }
+    },
     "title": "Comandos de voz",
     "button": "Hablar para dar un comando",
     "stop": "Dejar de escuchar",

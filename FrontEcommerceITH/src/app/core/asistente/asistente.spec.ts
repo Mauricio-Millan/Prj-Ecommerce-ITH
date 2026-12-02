@@ -10,7 +10,7 @@ import { CatalogApi } from '../catalog/catalog.api';
 import { InteractionLogger } from '../telemetry/interaction-logger';
 import { interpretarComando } from '../voice/voice.logic';
 import { AsistenteConfig } from './asistente.config';
-import { digitosDictados, interpretarPago, tieneSecuenciaDeDigitos, vaAlAsistente } from './asistente.logic';
+import { digitosDictados, esFinConversacion, interpretarPago, tieneSecuenciaDeDigitos, vaAlAsistente } from './asistente.logic';
 import { AsistenteService, MAX_ACCIONES } from './asistente.service';
 import { CheckoutAsistido, CheckoutPuente, ResultadoVozPago } from './checkout-puente';
 import { Contenido, ErrorIa, GeminiApi } from './gemini.api';
@@ -55,6 +55,13 @@ describe('asistente.logic (spec 022)', () => {
     for (const f of ['quiero un monitor para mi escritorio', 'pagar', 'buscar un monitor que entre en mi escritorio']) {
       expect(vaAlAsistente(interpretarComando(f))).withContext(f).toBeTrue();
     }
+  });
+});
+
+describe('conversación (spec 022, HU-7)', () => {
+  it('las frases de cierre terminan la conversación y una petición normal no', () => {
+    for (const f of ['terminar conversación', 'Fin de la conversación.', 'detente', 'adiós', 'stop']) expect(esFinConversacion(f)).withContext(f).toBeTrue();
+    for (const f of ['quiero un monitor', 'agrega al carrito', 'sí', 'confirmar pago']) expect(esFinConversacion(f)).withContext(f).toBeFalse();
   });
 });
 
@@ -172,7 +179,7 @@ describe('GeminiApi (spec 022)', () => {
   it('la clave va en la cabecera, nunca en la dirección, y devuelve el contenido intacto', async () => {
     const contenido = { role: 'model', parts: [{ functionCall: { id: 'a1', name: 'ver_carrito' }, thoughtSignature: 'firma' }] };
     const espia = responder({ candidates: [{ content: contenido }] });
-    expect(await pedir()).toEqual(contenido as Contenido);
+    expect((await pedir()).contenido).toEqual(contenido as Contenido);
     const [url, opciones] = espia.calls.mostRecent().args as [string, RequestInit];
     expect(url).not.toContain('clave-secreta');
     expect((opciones.headers as Record<string, string>)['x-goog-api-key']).toBe('clave-secreta');
@@ -187,6 +194,60 @@ describe('GeminiApi (spec 022)', () => {
     await expectAsync(pedir()).toBeRejectedWith(new ErrorIa('red'));
     espia.and.resolveTo(new Response('{}', { status: 200 }));
     await expectAsync(pedir()).toBeRejectedWith(new ErrorIa('general'));
+  });
+});
+
+describe('GeminiApi: servicio saturado y cambio de modelo (spec 022)', () => {
+  const OK = { candidates: [{ content: { role: 'model', parts: [{ text: 'hola' }] } }] };
+  const api = () => Object.assign(new GeminiApi(), { esperaMs: 0 });
+  const generar = (g: GeminiApi, modelos?: string[], previo?: string, historial: Contenido[] = []) => g.generar('k', 's', historial, [], new AbortController().signal, modelos, previo);
+  /** Responde en orden; una respuesta nueva por llamada porque un cuerpo solo se lee una vez. */
+  const guion = (respuestas: (() => Response)[]) => {
+    const urls: string[] = [];
+    const cuerpos: string[] = [];
+    spyOn(window, 'fetch').and.callFake((url: RequestInfo | URL, op?: RequestInit) => {
+      urls.push(String(url).split('/models/')[1].split(':')[0]);
+      cuerpos.push(String(op?.body));
+      return Promise.resolve(respuestas[Math.min(urls.length, respuestas.length) - 1]());
+    });
+    return { urls, cuerpos };
+  };
+  const saturado = () => new Response(JSON.stringify({ error: { message: 'The model is overloaded.' } }), { status: 503 });
+
+  it('503: reintenta el mismo modelo y luego pasa al siguiente', async () => {
+    const llamadas = guion([saturado, saturado, () => new Response(JSON.stringify(OK))]);
+    const r = await generar(api());
+    expect(llamadas.urls).toEqual(['gemini-3.8-flash', 'gemini-3.8-flash', 'gemini-3.6-flash']);
+    expect(r.modelo).toBe('gemini-3.6-flash');
+  });
+
+  it('503 en todos los modelos: error "ocupado" con el detalle de Google', async () => {
+    const llamadas = guion([saturado]);
+    const error = await generar(api()).catch((e: ErrorIa) => e);
+    expect(error).toBeInstanceOf(ErrorIa);
+    expect((error as ErrorIa).tipo).toBe('ocupado');
+    expect((error as ErrorIa).detalle).toContain('HTTP 503');
+    expect((error as ErrorIa).detalle).toContain('overloaded');
+    expect(llamadas.urls.length).toBe(6);
+  });
+
+  it('sin cupo (429) pasa directo al siguiente modelo, sin reintentar el mismo', async () => {
+    const llamadas = guion([() => new Response('{}', { status: 429 }), () => new Response(JSON.stringify(OK))]);
+    await generar(api());
+    expect(llamadas.urls).toEqual(['gemini-3.8-flash', 'gemini-3.6-flash']);
+  });
+
+  it('una clave inválida no prueba otros modelos', async () => {
+    const llamadas = guion([() => new Response('{}', { status: 403 })]);
+    await expectAsync(generar(api())).toBeRejectedWith(new ErrorIa('clave'));
+    expect(llamadas.urls.length).toBe(1);
+  });
+
+  it('al cambiar de modelo se quitan las firmas de razonamiento del historial', async () => {
+    const historial: Contenido[] = [{ role: 'model', parts: [{ functionCall: { name: 'ver_carrito' }, thoughtSignature: 'firma-de-otro-modelo' }] }];
+    const llamadas = guion([() => new Response(JSON.stringify(OK))]);
+    await generar(api(), ['gemini-3.6-flash'], 'gemini-3.8-flash', historial);
+    expect(llamadas.cuerpos[0]).not.toContain('firma-de-otro-modelo');
   });
 });
 
@@ -207,7 +268,7 @@ describe('AsistenteService (spec 022, HU-2 y HU-3)', () => {
     const gemini: Pick<GeminiApi, 'generar'> = {
       generar: (_c, _s, contenidos) => {
         pedidos.push(structuredClone([...contenidos]));
-        return Promise.resolve(guion.shift() ?? dice('Listo'));
+        return Promise.resolve({ contenido: guion.shift() ?? dice('Listo'), modelo: 'm1' });
       },
     };
     TestBed.configureTestingModule({ providers: [...providers, { provide: GeminiApi, useValue: gemini }] });

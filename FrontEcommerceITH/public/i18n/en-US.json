@@ -454,10 +454,11 @@
     },
     "error": {
       "clave": "The key is not valid. Delete it and paste another one.",
-      "limite": "The free limit is used up for now. Wait a moment, or use the store by hand or with voice commands.",
-      "modelo": "The AI model is not available for this key.",
+      "limite": "The free limit is used up for now ({{detalle}}). Wait a moment, or use the store by hand or with voice commands.",
+      "modelo": "The AI model is not available for this key ({{detalle}}).",
       "red": "Cannot reach the AI. Voice commands still work.",
-      "general": "The AI could not answer. Try again."
+      "general": "The AI could not answer ({{detalle}}). Try again.",
+      "ocupado": "Google's AI service is overloaded ({{detalle}}). I tried other models without luck: wait a minute and try again."
     },
     "pago": {
       "pedirCodigo": "Yape for phone {{celular}}. Say the 6-digit code, one digit at a time.",
@@ -474,6 +475,19 @@
     }
   },
   "voice": {
+    "conversation": {
+      "start": "Talk with the assistant",
+      "stop": "End the conversation",
+      "active": "Conversation open: the microphone stays on. Speak in natural sentences.",
+      "end": "End conversation",
+      "ended": "Conversation ended. The microphone is off.",
+      "timeout": "I turned the microphone off because I heard nothing for a while. Tap it to continue.",
+      "turn": {
+        "escuchando": "Listening…",
+        "pensando": "The assistant is thinking…",
+        "hablando": "The assistant is speaking…"
+      }
+    },
     "title": "Voice commands",
     "button": "Speak a command",
     "stop": "Stop listening",
